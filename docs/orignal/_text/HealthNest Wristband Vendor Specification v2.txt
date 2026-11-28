@@ -1,0 +1,111 @@
+HealthNest Wristband: Vendor Specification
+Oct 12, 2026 · @Muhammad Saud
+1. Overview
+Build an ESP32 wristband that streams raw PPG, motion and skin-temperature samples to a phone over BLE. The band does no HR calculation, filtering or ML; the phone and backend do that, so sample timing must be exact (HRV is computed from beat-to-beat intervals).
+Quantity: 1 to 3 prototype units. Use: final year project demo, worn on the wrist.
+2. Hardware
+I2C: MAX30102 and MPU6050 (plus MAX30205 if used, and SHT31) share one bus at 400 kHz. No address clashes.
+3. Sensor configuration
+4. Firmware requirements
+Must
+Fixed sampling rates from a hardware timer or FreeRTOS task. No delay() loops. Irregular timing ruins HRV.
+Drain the MAX30102 FIFO fast enough that no samples are lost.
+Timestamp every packet from one clock (esp_timer, ms since boot).
+Stream as BLE notifications, never Read.
+Request ATT MTU 185 to 247. The PPG packet needs at least 170.
+Restart advertising automatically on disconnect. Reconnect within about 5 s with no manual reset. Critical.
+Start streaming when the phone subscribes, stop when it unsubscribes.
+Set the finger-off flag when IR drops below a threshold.
+Must not
+No Bluetooth Classic.
+No HR calculation, filtering or ML on the ESP32.
+No JSON. Binary only (section 6).
+5. BLE specification
+Vendor supplies the 128-bit UUIDs for the service and each characteristic.
+6. Packet formats
+Binary, little-endian. JSON is not allowed: 100 samples/s of PPG would exceed BLE throughput as text.
+Char A: PPG packet, 167 bytes
+Char B: Motion packet, 67 bytes
+Char C: Status packet, 17 bytes
+7. Deliverables
+Assembled, working band(s): charging works, strap fits the wrist.
+Full commented ESP32 source (Arduino IDE or PlatformIO).
+Service and characteristic UUIDs, in writing.
+Wiring diagram or schematic and the final part list.
+Test sketch that prints raw IR to the Serial Plotter.
+Measured battery life under continuous streaming.
+8. Acceptance tests
+Checked on delivery.
+9. Please answer in your quote
+Price for components and development fee, listed separately. Does it cover 1 unit or more?
+Delivery time.
+Is anything in this spec unclear or not feasible?
+SpO2: which method, and is it calibrated or an estimate?
+Which skin-temperature sensor, and how will it contact the skin?
+Realistic battery life at 100 Hz streaming, and charging method.
+Does the source code come with full rights to modify and reuse?
+Price of the SHT31 ambient sensor as a separate line item, and where on the band it will be mounted so it is away from the skin.
+
+Part | Requirement
+MCU | ESP32 (WROOM or similar). BLE only. WiFi unused.
+PPG / SpO2 | MAX30102, I2C 0x57, red + IR LEDs, facing the skin
+Accelerometer | MPU6050, I2C 0x68, accel only (gyro not needed)
+Skin temperature | Required. Must be in thermal contact with the skin, not ambient. MAX30205 (I2C 0x48, ±0.1 °C) preferred. DS18B20 acceptable only if it touches the skin and is better than ±0.5 °C.
+Ambient temp + humidity | Required. SHT31 (I2C 0x44). Mounted on the OUTSIDE of the enclosure with an air gap from the skin, so it reads room air, not body heat. Used for heat strain monitoring. Data only, no calculation on the band.
+Power | LiPo 3.7 V, 300 to 500 mAh, USB charging (TP4056 or similar), 3.3 V regulator
+Battery target | 8 h continuous streaming. State the real measured figure; minimum 4 h.
+Form | Wrist strap + small enclosure. MAX30102 presses lightly and evenly on the skin, shielded from ambient light.
+
+Sensor | Setting
+MAX30102 | SpO2 mode (Red + IR). 100 sps output, exactly. 18-bit (pulse width 411 µs). No on-chip averaging, or averaging set so output stays at 100 Hz. LED current adjustable in code (start 7 to 12 mA, tune on the wrist so the signal does not saturate).
+MPU6050 | Accel only. 50 Hz. Range ±4 g = 8192 LSB/g. Raw int16 sent as is; the phone converts to g.
+Skin temp | 1 reading per second, °C
+Battery | ADC read once per second, sent as percent
+SpO2 | Computed on the device once per second and sent in the status packet. Raw Red/IR is still streamed. Vendor states the method and whether it is calibrated.
+Ambient temp + humidity | SHT31, 1 reading per second. Temperature in °C, humidity in %RH. Sent in the status packet.
+
+Item | Value
+Device name | myBand-NN, unique suffix per band (e.g. myBand-01)
+Service | One custom 128-bit Service UUID, included in the advertising payload. The app filters by it, never by MAC.
+Connections | 1 at a time
+Connection interval | 15 to 30 ms preferred
+Byte order | Little-endian, all numbers
+Battery | Level also exposed via standard Battery Service (0x180F), optional
+
+Char | Name | Property | Rate
+A | PPG stream | Notify | 5 packets/s
+B | Motion stream | Notify | 5 packets/s
+C | Status | Notify | 1 packet/s
+
+Bytes | Field | Type
+0-1 | seq (increments per packet, wraps at 65535) | uint16
+2-5 | timestamp_ms of the first sample | uint32
+6 | n (samples in packet, = 20) | uint8
+7+ | n × [IR, Red], 8 bytes per sample | uint32 × 2
+
+Bytes | Field | Type
+0-1 | seq | uint16
+2-5 | timestamp_ms of the first sample | uint32
+6 | n (= 10) | uint8
+7+ | n × [x, y, z], 6 bytes per sample | int16 × 3
+
+Bytes | Field | Type
+0-1 | seq | uint16
+2-5 | timestamp_ms | uint32
+6-7 | skin_temp × 100 (3640 = 36.40 °C) | int16
+8 | battery percent | uint8
+9 | flags: bit0 = finger off, bit1 = sensor error | uint8
+10 | SpO2 percent (0 = not available) | uint8
+11-12 | ambient_temp × 100 (3150 = 31.50 °C) | int16
+13-14 | humidity × 100 (6050 = 60.50 %RH) | uint16
+15-16 | reserved | uint16
+
+# | Test | Pass condition
+1 | Serial Plotter, band on wrist, resting | Clean repeating pulse wave in IR
+2 | nRF Connect, subscribe to A, B, C | Packets arrive at the stated rates, full length (MTU OK)
+3 | Run 10 minutes | No gaps in seq, timestamps increase steadily, sample rate within ±2%
+4 | Walk out of range and return | Re-advertises and reconnects within about 5 s
+5 | Remove band from wrist | finger-off flag set
+6 | Skin temp | Reading rises toward skin temperature when worn, tracks a reference thermometer within ±0.5 °C
+7 | Continuous streaming | Battery life measured and stated by the vendor
+8 | Ambient sensor, band worn 10 minutes | Reading stays near room temperature (within ±2 °C of a reference) and does not drift toward skin temperature

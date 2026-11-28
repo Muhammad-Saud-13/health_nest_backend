@@ -1,0 +1,70 @@
+HealthNest
+Employee Wellbeing Monitoring System
+Features to Add — Updated Plan
+Overview
+After reviewing the initial proposal and supervisor feedback, the following features have been finalized for HealthNest. Heat Stress Index has been removed (DHT22 sensor dropped to keep the wristband simple). The system now monitors worker wellbeing through two parallel outputs:
+ML Model Prediction — one state at a time: Healthy / Stressed / Fatigued / Overexerted
+SpO2 Alert — rule-based blood oxygen check, separate from the ML model
+The four features below expand the system beyond basic stress classification into a complete employee wellbeing platform.
+Newly Added Features — Summary
+Feature 1 — SpO2 Monitoring (Blood Oxygen Level)
+What it is:
+Low blood oxygen flags respiratory problems, illness, or hazardous environments. SpO2 below 95% is a medical red flag. This is NOT part of the ML model — it runs as a parallel rule-based alert on the Flask backend.
+How to add:
+MAX30102 already includes both red and IR LEDs — it natively supports SpO2 measurement. No additional hardware needed.
+Vendor must enable SpO2 mode in the ESP32 firmware and send the SpO2 value in the BLE JSON packet alongside HR, accelerometer, and skin temperature.
+Flask backend receives SpO2 value per packet and checks: if SpO2 < 95%, trigger a critical alert for that worker.
+Display SpO2 live on the mobile app worker screen.
+Display SpO2 on the web dashboard per worker. Show alert badge if value drops below threshold.
+Note:
+SpO2 is checked independently. It does not go into the ML feature vector and does not affect state prediction.
+Feature 2 — Expanded ML States
+What it is:
+Instead of just Stressed / Not Stressed, the ML model predicts one of four states: Healthy, Stressed, Fatigued, or Overexerted. This makes the system a genuine multi-condition wellbeing classifier rather than a binary stress detector.
+How to add:
+WESAD dataset already has different condition labels. Map them to the 4 states during training (see ML Guide document for full details).
+Fatigue signature: low HRV + low movement sustained over time.
+Overexertion signature: high accelerometer SMA + elevated HR for a prolonged period.
+Retrain the Random Forest with these 4 classes. No hardware change required.
+Update mobile app UI to display all four state labels with appropriate color coding.
+Update dashboard to show state distribution per worker per shift (e.g. pie chart or bar chart).
+No hardware change. ML retraining + UI update only.
+Feature 3 — Worker Self-Report Check-in (Mobile App)
+What it is:
+Worker completes a quick tap-based check-in on the Flutter app once per shift. This adds subjective wellbeing data alongside physiological sensor data, making the system more trustworthy and human-centred.
+How to add:
+Add a check-in screen in the Flutter app that appears automatically once per shift or can be triggered on-demand by the worker.
+3 questions with button-tap answers (no typing required):
+How are you feeling?  —  Fine  /  Tired  /  Unwell
+Any pain or discomfort?  —  No  /  Mild  /  Severe
+Stress level self-report?  —  Low  /  Medium  /  High
+Store responses in Supabase alongside the physiological data for that shift.
+On the dashboard, show a combined view: ML prediction vs worker self-report side by side.
+If they diverge — for example ML predicts Stressed but worker reports Fine — flag the case for HR review automatically.
+Pure Flutter + Supabase work. No hardware change, no ML change.
+Feature 4 — Shift Analytics + PDF Report Export (Dashboard)
+What it is:
+HR managers and supervisors see team-level wellbeing trends, not just individual worker data. A downloadable weekly PDF report is generated directly from the dashboard.
+React dashboard additions:
+A heatmap showing which shifts or departments had the highest average stress or fatigue levels during the week.
+A line graph showing team average wellbeing score over the past 7 days.
+An at-risk workers today panel on the main dashboard home screen — lists workers currently in Stressed, Fatigued, or Overexerted state.
+PDF report export:
+Use pdfkit or reportlab library in Python on the Flask backend.
+HR manager clicks Export Weekly Report on the dashboard — Flask generates a PDF containing worker state summary table, shift heatmap, and trend graph.
+All data is already stored in PostgreSQL via Supabase. This is purely query + visualization + export work.
+No hardware change, no ML change. Dashboard + backend work only.
+What the System Now Monitors
+HealthNest monitors worker wellbeing through two simultaneous outputs:
+Evaluator answer:
+HealthNest monitors 4 dimensions of worker wellbeing in real time — physiological state classification (4 states), blood oxygen levels, subjective self-report, and team-level shift analytics — delivered through a custom wristband, Flutter mobile app, and React management dashboard.
+
+# | Feature | Hardware Change | ML Change | Effort
+1 | SpO2 Monitoring | None (MAX30102 already supports it) | None — rule-based | Low
+2 | Expanded ML States | None | Retrain with 4 classes | Medium
+3 | Worker Self-Report Check-in | None | None | Low
+4 | Shift Analytics + PDF Export | None | None | Medium
+
+Output | Type | Source | Alert Trigger
+ML State Prediction | ML Model | HR, HRV, SMA, Skin Temp | State = Stressed / Fatigued / Overexerted
+SpO2 Alert | Rule-based | MAX30102 IR + Red LED | SpO2 drops below 95%

@@ -1,0 +1,778 @@
+Style Guidelines for Final Year Project Reports HealthNest: Employee Wellbeing Monitoring System
+Final Year Project – Mid Report 
+Session 2023-2027
+A 4th Year Student
+A project submitted in partial fulfillment of the requirements for the Degree
+of 
+BSc. (Hons.)BS in Software Engineering
+Department of Computer Science
+COMSATS University Islamabad (CUI), Lahore Campus
+Project Details
+Plagiarism Free Certificate
+This is to certify that, I am ________________________ S/D/o _______________________, group leader of FYP under registration no CUI /_________________/LHR at the Computer Science Department, COMSATS University Islamabad, Lahore Campus. I declare that my FYP proposal is checked by my supervisor and the similarity index is ________% that is less than 20%, an acceptable limit by HEC. The report is attached herewith as Appendix A.
+Date: _________   Name of Group Leader: ______________________    Signature: __________
+Name of Supervisor: __________________ 	Co-Supervisor (if any):_________________
+Designation:	_____________________ 	Designation:	_____________________
+Signature:	_____________________ 	Signature:	_____________________
+HoD: 	_____________________ 
+Signature: _____________________
+ABSTRACT
+The abstract section is MANDATORY and should comprise an abstract idea of the project (the problem you are solving) and its significance, the project's specific objectives, the proposed methodology/design, and the expected outcomes or impact of the project. Abstract should be concise, a single paragraph, TYPICALLY UNDER 250 WORDS, and serve as a standalone summary to give a clear understanding of the project's purpose and scope. 
+Here is the structure (rough idea) to write an abstract in a single paragraph.
+Domain background - 4 lines
+Problem statement - 4 lines
+Proposed solution - 4 lines
+Results or outcomes - 4 lines
+Acknowledgement
+The acknowledgement section is OPTIONAL and should comprise a short, formal note to express gratitude to the people, organizations, or institutions that supported you during the preparation of the report. It is not very long, typically one or two paragraphs.
+List of Tables
+Table 2.1. Summary of related work	13
+Table 2.2. Stakeholders of HealthNest	14
+Table 2.3. Requirements elicitation techniques	15
+Table 2.4. FR-1: Authentication and Account Management	16
+Table 2.5. FR-2: Organization Management (Web Dashboard)	16
+Table 2.6. FR-3: Wearable Connectivity (Mobile App)	16
+Table 2.7. FR-4: Data Acquisition and Transmission	17
+Table 2.8. FR-5: Feature Extraction and Stress Classification (Backend)	17
+Table 2.9. FR-6: SpO2 Monitoring	18
+Table 2.10. FR-7: Employee Mobile App Features	18
+Table 2.11. FR-8: Worker Self-Report Check-in	18
+Table 2.12. FR-9: Alerts and Early Warning	19
+Table 2.13. FR-10: Web Dashboard Analytics	19
+Table 2.14. FR-11: Reporting	20
+Table 2.15. FR-12: Data Management	20
+Table 2.16. Non-functional requirements	20
+Table 2.17. Use Case Description for UC01 – Login / Logout	21
+Table 2.18. Use Case Description for UC02 - Connect to Wearable Band	22
+Table 2.19. Use Case Description for UC03 - View Current State	23
+Table 2.20. Use Case Description for UC04 - View Live Heart Rate & SpO2	23
+Table 2.21. Use Case Description for UC01 – Receive Stress Notice	24
+Table 2.22. Use Case Description for UC06 – View Wellbeing Suggestions	24
+Table 2.23. Use Case Description for UC07 - Submit Self-Report Check-in	25
+Table 2.24. Use Case Description for UC08 - View 24-Hour State History	26
+Table 2.25. Use Case Description for UC09 - Manage Employee Accounts	26
+Table 2.26. Use Case Description for UC10 - Manage Departments	27
+Table 2.27. Use Case Description for UC11 - Manage Plants & Shifts	27
+Table 2.28. Use Case Description for UC12 - View Employee Status List	28
+Table 2.29. Use Case Description for UC13 - View Employee Detail	28
+Table 2.30. Use Case Description for UC14 - View Well being Analytics	29
+Table 2.31. Use Case Description for UC15 - View At-Risk Employees	29
+Table 2.32. Use Case Description for UC16 - Acknowledge / Dismiss Alert	30
+Table 2.33. Use Case Description for UC17 - Review Divergence Flags	30
+Table 2.34. Use Case Description for UC18 - Export Weekly PDF Report	31
+Table 4.1. TC01: Authentication and Account Management	45
+Table 4.2. TC02: Organization Management	46
+Table 4.3. TC03: Wearable Connectivity	47
+Table 4.4. TC04: Data Acquisition and Transmission	48
+Table 4.5. TC05: Feature Extraction and Stress Classification	49
+Table 4.6. TC06: SpO2 Monitoring	50
+Table 5.1. Individual Tasks	55
+List of Figures
+Figure 3.1. Employee use case diagram (mobile app)	22
+Figure 3.2. HR/Admin use case diagram (web dashboard)	25
+Figure 3.3. Live monitoring activity diagram	26
+Figure 3.4. HR/Admin activity diagram	27
+Figure 3.5. Live monitoring sequence diagram	28
+Figure 3.6. At-risk alert handling sequence diagram	29
+Figure 3.7. HealthNest software architecture diagram	30
+Figure 3.8. HealthNest class diagram	32
+Figure 3.9. HealthNest database diagram (ERD)	33
+Figure 3.10. Live monitoring collaboration diagram	34
+Introduction
+Overview
+This section will introduce the project and explain the context by explaining the background to the work you propose and describe the purpose, motivation or relevance of the project. You must describe why the problem is important and must convey why you want to take this project and what you hoped to learn from your project. The goal of the project and the main focused objectives of the project are discussed in this section. You can focus on answering the following questions. What is background to the project? Why is the problem being solved worth solving? What are the existing approaches (if any) that solve this problem and what do they lack? How will you address those issues and what do needs to be achieved to deliver the project? You need to demonstrate your understanding of the practical problem at hand and the potential results that are expected.
+The description in the introduction section must answers given in the previous paragraph. It should give details of specific goals to be achieved and precise characterizations of the methods used in the process. You should identify the main sub-tasks that make up your complete project and outline the algorithms or techniques to be adopted in completing them. A project description should give criteria that can be used at the end of the year to test whether you have achieved your goals and should back this up by explaining what form of evidence to this effect you expect to include in your dissertation. The introduction section should comprise A MINIMUM OF 500 WORDS. 
+Here is the structure (rough idea) to write introduction of 2 to 5 pages maximum.
+Domain background
+Motivation and significance of the project with refrence(s)
+Objectives and scope of the project (what is included and what is not)
+Proposed solution
+Results or outcomes
+Main Contributions in points
+Problem Statement
+This section highlights the underlying issue or research gap that drives the need for a particular study or solution. It explains why the problem is important, what challenges exist in the current approaches, and how addressing this issue can create value or improvement. In essence, it identifies the limitations of existing methods, technologies, or practices and emphasizes the significance of overcoming them. A well-written motivation/problem statement sets the context by linking the problem to real-world applications, demonstrating its relevance, and justifying why the proposed work is necessary. It provides a clear rationale that not only defines the scope of the study but also attracts interest by showing the potential impact of solving the problem. A problem statement should comprise a single paragraph having not more than 10 lines.
+Proposed Solution
+This section describe how you intend to address the problem stated earlier. It should outline the main idea, approach, or methodology you will use, explaining why this solution is suitable and how it improves upon or differs from existing methods. The proposed solution must be specific enough to show feasibility, highlighting the tools, technologies, algorithms, or frameworks you plan to apply, while avoiding excessive technical detail at this stage. It should also briefly mention the expected outcomes and benefits, such as efficiency, usability, scalability, or innovation. In short, the proposed solution section bridges the gap between the problem statement and the implementation by presenting a clear, logical, and achievable way forward.
+Main Objectives
+The goal of the project and the main focused objectives of the project are discussed in this section. Objective statements should be precise and to the point, each objective maximum of two lines. Project objective may start with the following keywords for example.
+To collect the dataset…
+To develop a system/platform..
+To introduce an approach…
+To build an architecture…..
+Assumptions & Constraints
+This section should clearly outline the conditions under which your project is designed and the limitations it must operate within. Assumptions are the factors you take for granted as true for the project’s scope, such as the availability of hardware, software, data, or user cooperation. These help define the boundaries of your work and set expectations. Constraints, on the other hand, are the restrictions or limitations you must work under, such as limited processing power, budget, time, storage, network speed, or compliance with specific standards. Clearly stating assumptions and constraints ensures transparency, helps evaluators understand the context in which your solution works, and defines the realistic scope of your project.
+Project scope
+The project scope defines the boundaries of your work by stating what the project will include and what it will exclude. It outlines the key features, goals, and target users while clarifying any limitations. A clear scope ensures realistic objectives, aligns with the problem and solution, and sets expectations for what the project will deliver.
+Software Development Lifecycle Model
+This section should describe the development approach you are following, such as Waterfall, Agile, Spiral, or V-Model. It should briefly explain why this model is suitable for your project (justification on why this particular model is considered), how it structures the phases of development (requirements, design, implementation, testing, deployment, and maintenance), and how it ensures systematic progress. Including the SDLC model demonstrates that your project is planned and executed in an organized, professional manner.
+Requirement Analysis
+Literature Review
+Datasets, Methods and Wearable Sensing
+Research on detecting stress from wearable sensors is now well established but remains weighted toward laboratory work. A systematic review of 55 studies published between 2005 and 2020 found that heart rate and skin conductance were the most commonly used signals, that logistic regression, k-nearest neighbour, random forest and support vector machines were the usual classifiers, and that most studies relied on self-collected datasets, with few public benchmarks available [1]. The same review reports that accuracy is generally high under controlled conditions and noticeably lower in real-time use. It names motion artefacts, unrestricted movement and noisy data as the main obstacles [1].
+WESAD addressed the shortage of shared data [5]. It records 15 participants, 12 male and 3 female with a mean age of 27.5, wearing a chest device and an Empatica E4 wrist device through baseline, amusement and a Trier Social Stress Test [5]. The authors evaluated five classifiers with leave-one-subject-out validation. Using all chest sensors they reached up to 93% accuracy for stress versus non-stress, and wrist sensors alone reached about 88% [5]. Skin temperature on its own performed poorly, and motion features alone were considerably weaker than physiological ones [5]. They also cautioned that the sample is small and lacks diversity in age and gender [5]. These results suggest that a wrist device built around pulse and temperature sensing is viable, but they come from a laboratory protocol and do not show how a system behaves on a working shift.
+Several studies tried to move beyond controlled settings. Wu et al. collected heart and motion data from eight participants continuously for about two weeks and compared machine-learning methods for personalised stress models, reporting a prediction accuracy of 85.7% with a bagging classifier and feature selection [6]. Their stated reason was that physical activity disturbs physiological signals in everyday life, which is why motion was included alongside heart-rate variability (HRV) [6]. Awada et al. studied 48 students in a simulated office using wearables, a camera and keyboard-and-mouse logging [7]. Boosted-tree models predicted perceived productivity better when stress and mood predictions were added (R² of 0.60 against 0.48), and wearable data alone (R² 0.56) outperformed the workstation add-ons alone (0.50) [7]. The authors point out that results were weaker under leave-one-participant-out testing because of large differences between individuals, and that the sample was young students in a laboratory [7].
+Workplace and Commercial Systems
+Presenteeism is usually defined as working while ill, and survey work has shown that workers who attend while ill form distinct health-and-performance profiles, with one group maintaining output at the expense of their health [4]. That work is self-reported and cross-sectional, so it shows why presenteeism matters but gives no physiological way to detect it [4]. Okawara et al. took a step toward objective measurement [8]. They asked 279 office workers to record a 30-second smartwatch ECG every morning for two months and found that day-to-day variability in an HRV measure was associated with higher trait anxiety and with greater work limitation [8]. The model’s discrimination was modest (AUC 0.64), it relied on one resting reading per day rather than continuous monitoring, and the study was partly company-funded [8].
+Cheaper hardware has been tried. Hendryani et al. built an IoT prototype using a MAX30100 pulse sensor and a DS18B20 temperature sensor, with an ESP32, a cloud database and an Android app [9]. Stress was decided by a fixed threshold on temperature and heart rate, tested on 10 healthy subjects sitting for five minutes, with no learning model and no HRV [9]. The authors themselves suggest adding HRV and electrodermal activity [9]. Georgiou et al. examined how reliably wearables measure HRV and found that agreement with ECG ranged from very good to excellent at rest but fell as exercise intensity rose, with only two of the reviewed studies using PPG-based devices [10]. For a PPG wristband on a factory floor, this makes a motion-aware design essential.
+Commercial products already target worker safety. Bodytrak uses an in-ear sensor to estimate core temperature, heart rate and HRV-based fatigue, and alerts both worker and supervisor through a dashboard [11]. Its own site reports a core-temperature error of 0.18 °C against a swallowed sensor and claims large injury-cost savings, but these are vendor figures, and the site states that the company entered administration in March 2025 [11]. Kenzen’s forearm sensor tracks heart rate and skin and (predicted) core temperature for heat-illness prevention [12]. Reporting from a 2020 pilot says individual data is visible only to the worker, while managers see anonymised aggregates [12]. Both products are proprietary subscription services, and their public descriptions focus on heat stress and fatigue rather than psychological stress [11], [12].
+Research Gap
+Taken together, the sources show that wearable stress detection works in the laboratory [1], [5], that motion needs to be accounted for [6], [10], that wearable data can predict workplace outcomes [7], and that HRV relates to workplace anxiety and presenteeism [4], [8]. They also show a gap between low-cost prototypes that use simple thresholds on a few subjects [9] and closed commercial systems built mainly for heat and fatigue [11], [12]. Industry evidence adds a reason to measure objectively: Make UK’s 2026 survey found that leaders and shopfloor workers describe wellbeing provision very differently, for example only 33% of shopfloor respondents reported stress training [3]. Among the sources reviewed, none combines a low-cost, motion-aware wristband, a machine-learning model validated across subjects, and organisation-level analytics for human-resources managers. HealthNest is designed to fill that gap.
+Table 2.1. Summary of related work
+Stakeholders List
+Stakeholders are the individuals, groups, and organizations that are directly or indirectly affected by HealthNest, or that can influence its outcome. Identifying them early ensures that the system’s requirements reflect the needs and expectations of everyone involved. Table 2.1 lists the stakeholders of HealthNest along with their type, role and interest in the project, and level of influence.
+Table 2.2. Stakeholders of HealthNest
+Employees are the most sensitive stakeholder group because their physiological data is collected. For this reason, an employee’s individual data is accessible only to that employee and authorized HR/Admin users, and department- and shift-level analytics use aggregated data. The prototype defines two system roles, HR/Admin and Employee. All other internal stakeholders are served indirectly through HR reports and dashboard analytics.
+Requirements Elicitation
+Table 2.3. Requirements elicitation techniques
+Functional Requirements
+The functional requirements are grouped by module in Table 2.4 to Table 2.15.
+Table 2.4. FR-1: Authentication and Account Management
+Table 2.5. FR-2: Organization Management (Web Dashboard)
+Table 2.6. FR-3: Wearable Connectivity (Mobile App)
+Table 2.7. FR-4: Data Acquisition and Transmission
+Table 2.8. FR-5: Feature Extraction and Stress Classification (Backend)
+Table 2.9. FR-6: SpO2 Monitoring
+Table 2.10. FR-7: Employee Mobile App Features
+Table 2.11. FR-8: Worker Self-Report Check-in
+Table 2.12. FR-9: Alerts and Early Warning
+Table 2.13. FR-10: Web Dashboard Analytics
+Table 2.14. FR-11: Reporting
+Table 2.15. FR-12: Data Management
+Non-functional Requirements
+Table 2.16. Non-functional requirements
+Requirements Traceability Matrix
+Use Case Description
+UC01: Login / Logout
+Table 2.17. Use Case Description for UC01 – Login / Logout
+UC02: Connect to Wearable Band
+Table 2.18. Use Case Description for UC02 - Connect to Wearable Band
+UC03: View Current State
+Table 2.19. Use Case Description for UC03 - View Current State
+UC04: View Live Heart Rate & SpO2
+Table 2.20. Use Case Description for UC04 - View Live Heart Rate & SpO2 
+UC05: Receive Stress Notice
+Table 2.21. Use Case Description for UC01 – Receive Stress Notice
+UC06: View Wellbeing Suggestions
+Table 2.22. Use Case Description for UC06 – View Wellbeing Suggestions
+UC07: Submit Self-Report Check-in
+Table 2.23. Use Case Description for UC07 - Submit Self-Report Check-in
+UC08: View 24-Hour State History
+Table 2.24. Use Case Description for UC08 - View 24-Hour State History
+UC09: Manage Employee Accounts
+Table 2.25. Use Case Description for UC09 - Manage Employee Accounts
+UC10: Manage Departments
+Table 2.26. Use Case Description for UC10 - Manage Departments
+UC11: Manage Plants & Shifts
+Table 2.27. Use Case Description for UC11 - Manage Plants & Shifts
+UC12: View Employee Status List
+Table 2.28. Use Case Description for UC12 - View Employee Status List
+UC13: View Employee Detail
+Table 2.29. Use Case Description for UC13 - View Employee Detail
+UC14: View Well being Analytics
+Table 2.30. Use Case Description for UC14 - View Well being Analytics
+UC15: View At-Risk Employees
+Table 2.31. Use Case Description for UC15 - View At-Risk Employees 
+UC16: Acknowledge / Dismiss Alert
+Table 2.32. Use Case Description for UC16 - Acknowledge / Dismiss Alert
+UC17: Review Divergence Flags
+Table 2.33. Use Case Description for UC17 - Review Divergence Flags
+UC18: Export Weekly PDF Report
+Table 2.34. Use Case Description for UC18 - Export Weekly PDF Report
+System Design
+Use Case Design
+This section presents the use case design of HealthNest. The system has two primary user groups, so the use cases are split into two diagrams: one for employees using the mobile application, and one for HR/Admin users managing the web dashboard.
+ Employee Use Case Diagram:
+Figure 3.1. UC-1: Employee use case diagram (mobile app)
+Figure 3.1 shows the use cases of the Employee actor on the HealthNest mobile app. The employee logs in, connects to the wearable band, and views their current state (Calm or Stressed) along with live heart rate and SpO2. Connecting to the band includes two steps: granting Bluetooth and location permissions, and scanning for the band by its Service UUID. When the stress probability crosses the threshold, the employee receives an alert, which can optionally lead to a 60-second guided breathing exercise. The employee can also submit a tap-based self-report check-in once per shift or on demand, and view their own 24-hour state history. The wearable band is a secondary actor that supplies the raw sensor data. 
+HR/Admin Use Case Diagram
+Figure 3.2. UC-2: HR/Admin use case diagram (web dashboard)
+Figure 3.2 shows the use cases of the HR/Admin actor on the HealthNest web dashboard. After logging in, the HR/Admin sets up the organization by managing employee accounts, departments, plants and shifts, and by registering wearable devices. For monitoring, the HR/Admin can view the list of employees with their current state, open an individual employee’s detail view with state history and a 24-hour graph, and see department-wise stress analytics, the shift heatmap and the weekly wellbeing trend. Analytics can optionally be filtered by department, plant, shift and date range. The dashboard also lists at-risk employees, and the HR/Admin can acknowledge or dismiss the alerts raised for them.
+Activity Diagram
+This section presents the activity diagrams of HealthNest. The first diagram shows the flow of the live monitoring process, from connecting the wearable band to generating a stress alert. The second shows the workflow of the HR/Admin, from registering an employee to handling alerts on the dashboard.
+Live Monitoring Activity Diagram
+Figure 3.3. Live monitoring activity diagram
+Figure 3.3 shows the live monitoring flow of HealthNest across three swimlanes: the mobile app, the wearable band and the backend. After the employee logs in, the app requests Bluetooth and location permissions and scans for the band using its Service UUID. If the band is found, the app connects and the band starts streaming raw sensor packets. The app parses the data and forwards it to the backend, which buffers 60 seconds of data, extracts the features and classifies the employee’s state using the trained Random Forest model. The result is stored, and if the stress probability exceeds the threshold, an alert is generated and the app vibrates, displays the alert and offers a guided breathing exercise. Otherwise, the Calm state is displayed.
+HR/Admin Activity Diagram
+Figure 3.4. HR/Admin activity diagram
+Figure 3.4 shows the workflow of the HR/Admin on the web dashboard. After logging in, the HR/Admin creates an employee account and assigns the employee to a department, plant and shift, and the system saves the record. On the dashboard home screen, the system displays employee states and department-wise analytics and checks for employees who have remained stressed for the configured duration. If at-risk employees are found, they are listed as alerts, and the HR/Admin reviews each one and either acknowledges or dismisses it. The system then updates the alert status. If no at-risk employees are found, monitoring simply continues.
+Sequence Diagram
+This section presents the sequence diagrams of HealthNest. The first diagram shows how sensor data travels from the wearable band through the mobile app and backend to the classification model, database and alert. The second shows how a sustained stress condition is detected by the backend and handled by the HR/Admin on the web dashboard.
+Live Monitoring Sequence Diagram
+Figure 3.5. Live monitoring sequence diagram
+Figure 3.5 shows the main data pipeline of HealthNest. The wearable band streams raw PPG, motion and status packets to the mobile app over BLE notifications. The app parses the bytes into sensor values and sends them to the backend over HTTPS, where they are added to the employee’s 60-second buffer. Once a window is complete, the backend extracts the features and passes them to the machine learning model, which returns the predicted state and stressed probability. The backend stores the classification result and checks the SpO2 value against the 95% threshold. If the stress probability exceeds the threshold or SpO2 is low, an alert is stored and sent to the app, which vibrates and displays it. Otherwise, the current state is returned and displayed.
+At-Risk Alert Handling Sequence Diagram
+Figure 3.6. At-risk alert handling sequence diagram
+Figure 3.6 shows how a sustained stress condition is detected and handled in HealthNest. Each time the backend stores a new classification result, it retrieves the employee’s recent results and checks whether the Stressed state has lasted for the configured duration. If it has, an alert with an open status is stored in the database. When the HR/Admin opens the dashboard home screen, the dashboard requests the at-risk employees from the backend, which queries the open alerts and returns them for display. The HR/Admin then acknowledges or dismisses an alert, and the backend saves the new status together with the handler and confirms the update, after which the dashboard refreshes the alert list.
+Software Architecture Diagram  
+HealthNest follows a layered IoT-cloud architecture made up of a perception layer, a gateway layer, an application layer and a presentation layer.
+Figure 3.7. HealthNest software architecture diagram
+Figure 3.7 shows the layered architecture of HealthNest. In the perception layer, the wearable band reads PPG, SpO2, motion and skin temperature through its sensors, and an ESP32 microcontroller streams the raw samples over BLE notifications. In the gateway layer, the Flutter mobile app manages the BLE connection, parses the raw bytes into sensor values and sends them to the backend through its API client over HTTPS. When the internet is unavailable, the app keeps the data in local storage and syncs it once the connection is restored. The app receives the employee’s state and alerts from the backend and presents them, together with the breathing exercise and check-in screens, in the employee interface. In the application layer, the FastAPI backend authenticates users, buffers 60-second windows, extracts features and passes them to the Random Forest model for classification. An independent rule checks SpO2 against its threshold, and the alert engine generates alerts from both results. All results are stored in the PostgreSQL database hosted on Supabase in the data layer. Finally, the React web dashboard in the presentation layer retrieves analytics and at-risk employees from the backend for HR/Admin users.
+Class Diagram
+The class diagram shows the main entities of HealthNest, their attributes and operations, and the relationships between them.
+Figure 3.8. HealthNest class diagram
+Figure 3.8 shows the main classes of HealthNest and how they relate. The User class represents both employees and HR/Admin users, separated by a role attribute, and each user belongs to a Department and a Plant. Each Plant defines its ShiftTypes, and HR rosters users onto shifts through ShiftAssignment, which allows different shifts on different days. When an employee starts work, a ShiftSession is created and becomes the central class of the model: it holds the baseline skin temperature and owns the Classification results, SpO2 readings, Alerts and Check-ins recorded during that shift. Each Classification stores one 60-second window with its extracted features (heart rate, RMSSD, SMA and skin temperature values) and the predicted label. A Device is registered by its unique identifier and may be assigned to a user. On the backend, the SensorBuffer collects raw samples until a window is complete, the FeatureExtractor computes the features, and the StressClassifier predicts the state. The AlertEngine reads the classification and SpO2 results and creates Alerts, which an HR/Admin user can acknowledge or dismiss.
+Database Diagram
+The database diagram shows the tables of the PostgreSQL database hosted on Supabase, their columns, and the relationships between them.
+Figure 3.9. HealthNest database diagram (ERD)
+Figure 3.9 shows the database design of HealthNest, which has eleven tables. The users table holds both employees and HR/Admin users, separated by a role column, and links to departments and plants. Each plant defines its shift types, and HR assigns users to shifts per day through the shift_assignments table, which supports irregular and rotating shifts. The shift_sessions table is the core of the design: one record is created each time an employee works a shift, and it stores the shift’s baseline skin temperature and calibration status. The classifications, spo2_readings, alerts and checkins tables all reference a shift session, so every result can be traced to a specific employee and shift. Classifications store only the extracted features and predicted label of each 60-second window, not the raw sensor samples. Alerts record the type, status and the HR/Admin user who handled them. The devices table registers wearable bands by their unique identifier, with an optional link to a user, since one band may be reused during the demonstration.
+Collaboration Diagram 
+The collaboration diagram shows how the objects of HealthNest work together to process sensor data, using numbered messages to show the order of interaction.
+Figure 3.10. Live monitoring collaboration diagram
+Figure 3.10 shows how the objects of HealthNest collaborate during live monitoring, with the numbered messages giving the order of interaction. The wearable band streams its sensor packets to the mobile app (1), which sends the data to the backend API (2). The backend adds the data to the employee’s buffer and, once a 60-second window is complete, the feature extractor computes the features (3) and passes them to the ML model (4). The model returns the predicted state and stressed probability to the backend (5). The backend then asks the alert engine to check the stress result and the SpO2 value (6), and any alert is stored in the database (7) along with the classification result (8). The state and any alert are sent back to the mobile app (9). On the management side, the HR/Admin opens the dashboard (10), which requests the at-risk employees from the backend (11). The backend queries the stored results (12) and returns the analytics for display (13).
+System Testing
+This section should have the following subsections providing details of your project. 
+Test Cases Design
+This section presents the test cases of HealthNest, grouped by functional requirement module. Each test case lists its scenario, pre-conditions, input, expected output and status.
+TC01:Authentication and Account Management
+Table 4.1. TC01: Authentication and Account Management
+TC02: Organization Management
+Table 4.2. TC02: Organization Management
+TC03: Wearable Connectivity
+Table 4.3. TC03: Wearable Connectivity
+TC04: Data Acquisition and Transmission
+Table 4.4. TC04: Data Acquisition and Transmission
+TC05: Feature Extraction and Stress Classification
+Table 4.5. TC05: Feature Extraction and Stress Classification
+TC06: SpO2 Monitoring
+Table 4.6. TC06: SpO2 Monitoring
+TC07: Employee Mobile App Features
+Table 4.7. Test cases for FR-7: Employee Mobile App Features
+TC08: Worker Self-Report Check-in
+Table 4.8. Test cases for FR-8: Worker Self-Report Check-in
+TC09: Alerts and Early Warning
+Table 4.9. Test cases for FR-9: Alerts and Early Warning
+TC10: Web Dashboard Analytics
+Table 4.10. Test cases for FR-10: Web Dashboard Analytics
+TC11: Reporting
+Table 4.11. Test cases for FR-11: Reporting
+TC12: Data Management
+Table 4.12. Test cases for FR-12: Data Management
+Unit / Integration / Acceptance Testing
+Implementation
+This section should provide the implementation details of your project. For FYP Mid Report, the details should comprise 30% implementation of your project while for FYP Final Report the details should comprise 100% implementation of your project. This section should have the following subsections providing detail of your project.
+Work Breakdown Structure (WBS)
+A Work Breakdown Structure (WBS) is a hierarchical decomposition of a project into smaller, manageable tasks or modules, making it easier to plan, assign responsibilities, and track progress during implementation.
+Team Roles and Responsibilities
+Please mention roles and responsibilities of each team member (for group projects only), mentioning individual tasks each member was be responsible for, in the table indicating individual tasks and justify the one-year effort of two or three students. Table ‎5.1 below shows a sample individual tasks table. 
+Table 5.1. Individual Tasks
+It is MANDATORY to provide a GANTT CHART to clearly illustrate the project schedule. 
+Tools and Technologies
+This section lists the software, frameworks, programming languages, libraries, platforms, and hardware you selected to build your project. For example, Python, TensorFlow, MySQL etc. It shows the environment and resources you chose for development.
+Implementation Details 
+This section explains how you actually used the tools and technologies to build the system. It describes the design choices, algorithms, system architecture, integration of modules, and the step-by-step process of realizing the proposed solution.
+Screenshots of Prototype / System 
+Note: Add description to every diagram.
+Challenges During Implementation
+References
+Appendix A
+Include here the 1st page of Turnitin Report (MANDATORY)
+Every supervisor has his/her own Turnitin account. If not, then supervisors are requested to get the account from Library as soon as possible.
+Appendix B
+Include here the 1st page of AI Report generated through Turnitin (MANDATORY)
+Every supervisor has his/her own Turnitin account. If not, then supervisors are requested to get the account from Library as soon as possible.
+
+Project ID (for office use) | Project ID (for office use) | Project ID (for office use) |  |  | 
+Type of project | Type of project | Type of project | [  ] Traditional   	          [  ] Industrial		[  ] Continuing | [  ] Traditional   	          [  ] Industrial		[  ] Continuing | [  ] Traditional   	          [  ] Industrial		[  ] Continuing
+Nature of project | Nature of project | Nature of project | [  ] Development            [  ] Research & Development | [  ] Development            [  ] Research & Development | [  ] Development            [  ] Research & Development
+Sustainable Development Goals(SDGs) | Sustainable Development Goals(SDGs) | Sustainable Development Goals(SDGs) | [  ] Good Health and Well-Being                      [  ] Quality Education  / [  ]  Industry, Innovation, and Infrastructure     [  ] Gender Equality / [  ] Decent Work and Economic Growth           [  ]  Climate Action | [  ] Good Health and Well-Being                      [  ] Quality Education  / [  ]  Industry, Innovation, and Infrastructure     [  ] Gender Equality / [  ] Decent Work and Economic Growth           [  ]  Climate Action | [  ] Good Health and Well-Being                      [  ] Quality Education  / [  ]  Industry, Innovation, and Infrastructure     [  ] Gender Equality / [  ] Decent Work and Economic Growth           [  ]  Climate Action
+Area of specialization | Area of specialization | Area of specialization | [  ] Artificial Intelligence (AI)      [  ] Blockchain               [  ] Cybersecurity / [  ] Data Science and Analytics    [  ] Game Development / [  ] Internet of Things (IoT)          [  ]  Natural Language Processing (NLP) / [  ] Mobile App Development      [  ]  Web Development | [  ] Artificial Intelligence (AI)      [  ] Blockchain               [  ] Cybersecurity / [  ] Data Science and Analytics    [  ] Game Development / [  ] Internet of Things (IoT)          [  ]  Natural Language Processing (NLP) / [  ] Mobile App Development      [  ]  Web Development | [  ] Artificial Intelligence (AI)      [  ] Blockchain               [  ] Cybersecurity / [  ] Data Science and Analytics    [  ] Game Development / [  ] Internet of Things (IoT)          [  ]  Natural Language Processing (NLP) / [  ] Mobile App Development      [  ]  Web Development
+Project Group Members | Project Group Members | Project Group Members | Project Group Members | Project Group Members | Project Group Members
+Sr.# | Reg. # | Student Name | Student Name | Email ID | Signature
+(i) | FA23-BSE-108 |  |  |  | 
+(ii) |  |  |  |  | 
+(iii) |  |  |  |  | 
+Declaration: The candidates confirm that the work submitted is their own and appropriate credit has been given where reference has been made to the work of others. | Declaration: The candidates confirm that the work submitted is their own and appropriate credit has been given where reference has been made to the work of others. | Declaration: The candidates confirm that the work submitted is their own and appropriate credit has been given where reference has been made to the work of others. | Declaration: The candidates confirm that the work submitted is their own and appropriate credit has been given where reference has been made to the work of others. | Declaration: The candidates confirm that the work submitted is their own and appropriate credit has been given where reference has been made to the work of others. | Declaration: The candidates confirm that the work submitted is their own and appropriate credit has been given where reference has been made to the work of others.
+
+Ref. | Authors, year | Method | Main findings / functionality | Shortcomings
+[1] | Gedam & Paul, 2021 | Systematic review of 55 studies on wearable stress detection and ML | HR and GSR most used; SVM, RF, KNN, LR common; lab accuracy higher than real-time | Review only; no system built; notes few public datasets and motion-artefact problems
+[5] | Schmidt et al., 2018 | WESAD dataset: 15 subjects, chest and wrist sensors; five classifiers, leave-one-subject-out | Up to 93% (binary) and 80% (3-class); wrist alone about 88% binary | Lab protocol, small and not diverse sample; temperature weak alone
+[6] | Wu et al., 2015 | HRV plus accelerometer; 8 participants over about 2 weeks; personalised ML models | 85.7% accuracy with bagging and feature selection; motion included for daily life | Very small sample; personalised models for individuals
+[7] | Awada et al., 2023 | Wearables, camera and logging; 48 students; XGBoost and others | Wearables alone R² 0.56 vs 0.50 for add-ons; psychological states improved prediction | Lab setting, student sample; weak cross-participant generalisation
+[8] | Okawara et al., 2024 | Daily 30-s smartwatch ECG for 2 months; 279 office workers | HRV variability linked to trait anxiety and work limitation | Once-daily resting ECG; AUC 0.64; partly company-funded
+[9] | Hendryani et al., 2023 | MAX30100 and DS18B20 sensors, ESP32, Firebase, Android app | Real-time display of HR, temperature, SpO2 and stress status | Fixed threshold rule; 10 subjects; no HRV or ML; mains-powered, not wearable
+[10] | Georgiou et al., 2018 | Systematic review of wearable HRV accuracy | Very good to excellent agreement with ECG at rest; falls with exercise | Few PPG-based studies among those reviewed
+[11] | Bodytrak (vendor), 2025–26 | In-ear sensor with cloud analytics and supervisor dashboard | Core temperature, HR, HRV fatigue alerts; vendor-reported 0.18 °C error | Proprietary and vendor-reported; heat and fatigue focus; company in administration
+[12] | Rubenstone (Kenzen), 2020 | Forearm sensor with phone and cloud platform | Heat-illness alerts; individual data only to worker; manager aggregates | Proprietary subscription; heat focus; trade-press source
+— | HealthNest | Low-cost wristband, motion-aware features, Random Forest validated leave-one-subject-out | Calm vs Stressed alerts, department-level analytics for human-resources managers | FYP-I: two classes, WESAD-trained, lab-validated only
+
+# | Stakeholder | Type | Role and Interest | Influence
+1 | Employees (Workers) | Direct | Wear the wristband and use the mobile app to view their own state, heart rate, and SpO2, receive stress alerts and breathing prompts, and complete shift check-ins. They expect private, easy-to-use feedback that is not presented as a medical diagnosis. | High
+2 | HR / Admin Managers | Direct | Register employees, manage departments, plants, and shifts, monitor the dashboard, handle alerts, and export weekly reports. They need reliable analytics for wellbeing and safety decisions. | High
+3 | Organization Management | Indirect | Benefit from fewer accidents, reduced presenteeism and turnover, and improved productivity. They decide whether the system is adopted. | Medium
+4 | Department Heads / Supervisors | Indirect | Receive department-level insights through HR and act on at-risk trends such as workload and shift planning. They have no direct system role in the prototype. | Medium
+5 | Project Team (Developers) | Direct | Ehtesham Sajid, Muhammad Saud, and Nehal Kashif design, develop, test, and document the system. | High
+6 | FYP Supervisor | Direct | Dr. Tariq Umer guides the project scope, reviews progress, and approves deliverables. | High
+7 | FYP Evaluation Committee | External | Evaluates the project against the departmental FYP criteria at CUI Lahore. | High
+8 | Wristband Hardware Vendor | External | Builds the ESP32 wristband according to the vendor specification. Delivery time and quality directly affect system integration. | High
+9 | Cloud and Platform Providers | External | Supabase and Render provide the database, authentication, and hosting services. Their limits and uptime affect system performance. | Low
+10 | Dataset Providers (WESAD Authors) | External | Provide the public dataset used to train and evaluate the stress classification model, under its terms of use. | Low
+11 | Regulators / Occupational Safety Authorities | External | Concerned with worker safety, data protection, and privacy in employee monitoring. HealthNest is a wellness decision-support tool and not a medical device, so no regulatory certification is in scope for the prototype. | Low
+
+Technique | What was done
+Stakeholder interviews and site visit | Visited Zenith Chemical Industries (Pvt.) Ltd. on 20th October 2026 and spoke with the HR Manager, IT Head and Plant Manager about current worker wellbeing practices and shift structure.
+Document analysis | Read the WESAD paper [5], related research on stress detection, HRV and presenteeism [1], [4], [6]–[10], and industry reports [2], [3].
+Review of existing systems | Looked at the public descriptions of Bodytrak [11] and Kenzen [12].
+Supervisor feedback | Reviewed the initial proposal with the supervisor and finalised the feature list.
+Brainstorming | Discussed and recorded design decisions and marked as core or future work.
+
+ID | Requirement
+FR-1.1 | The system shall authenticate users via email address and password.
+FR-1.2 | The system shall provide two user roles: HR/Admin and Employee.
+FR-1.3 | The system shall restrict access to features and data according to the user’s role.
+FR-1.4 | The system shall allow an HR/Admin to create employee accounts by entering Employee ID, name, department, designation and login credentials.
+FR-1.5 | The system shall allow an HR/Admin to edit, deactivate and delete employee accounts.
+FR-1.6 | The system shall allow users to log out and shall end the session on logout.
+
+ID | Requirement
+FR-2.1 | The system shall allow an HR/Admin to create, edit and delete departments (e.g. Production, Quality Assurance, Maintenance, Operations, Administration).
+FR-2.2 | The system shall allow an HR/Admin to assign each employee to a department during registration.
+FR-2.3 | The system shall allow an HR/Admin to define plants and shifts and assign employees to them.
+FR-2.4 | The system shall allow an HR/Admin to register a wearable device by its unique identifier.
+
+ID | Requirement
+FR-3.1 | The system shall request the Bluetooth and location permissions required for BLE scanning before initiating a scan.
+FR-3.2 | The system shall scan for wearable devices using the device’s advertised Service UUID.
+FR-3.3 | The system shall allow an employee to select and connect to the wearable device from the scan results.
+FR-3.4 | The system shall receive sensor data from the wearable through a BLE notification characteristic.
+FR-3.5 | The system shall receive raw PPG, 3-axis accelerometer, skin temperature and SpO2 values from the wearable.
+FR-3.6 | The system shall display the connection status as Connected, Reconnecting or Disconnected.
+FR-3.7 | The system shall automatically attempt to reconnect to the wearable when the connection is lost.
+FR-3.8 | The system shall maintain the wearable connection while the app is running in the background.
+FR-3.9 | The system shall notify the employee when the wearable cannot be found or the connection fails.
+
+ID | Requirement
+FR-4.1 | The system shall parse the raw BLE byte data into numeric sensor values.
+FR-4.2 | The system shall associate received sensor data with the employee currently logged in to the mobile app.
+FR-4.3 | The system shall transmit the sensor data from the mobile app to the backend server.
+FR-4.4 | The system shall store sensor data locally on the mobile device when the internet connection is unavailable.
+FR-4.5 | The system shall synchronize locally stored data to the backend when the connection is restored.
+FR-4.6 | The system shall buffer 60 seconds of sensor data per employee on the backend for feature extraction.
+
+ID | Requirement
+FR-5.1 | The system shall detect heartbeat peaks in the PPG signal to derive beat-to-beat (RR) intervals.
+FR-5.2 | The system shall calculate Mean Heart Rate (HR_mean) and Heart Rate Variability (RMSSD) from each 60-second window.
+FR-5.3 | The system shall calculate the Signal Magnitude Area (SMA) from the accelerometer data of each window.
+FR-5.4 | The system shall calculate mean skin temperature (TEMP_mean) and its deviation from the employee’s baseline (TEMP_delta).
+FR-5.5 | The system shall capture the employee’s baseline skin temperature during the first five minutes of each shift.
+FR-5.6 | The system shall classify each window as Calm or Stressed using the trained Random Forest model.
+FR-5.7 | The system shall store each classification result with its timestamp and employee identifier.
+FR-5.8 | The system shall use a model trained on the WESAD wrist-device dataset.
+
+ID | Requirement
+FR-6.1 | The system shall evaluate each received SpO2 value independently of the ML model.
+FR-6.2 | The system shall generate a critical alert when an employee’s SpO2 value falls below 95%.
+FR-6.3 | The system shall display the live SpO2 value on the employee’s mobile app.
+FR-6.4 | The system shall display the SpO2 value and an alert badge per employee on the web dashboard.
+
+ID | Requirement
+FR-7.1 | The system shall display the employee’s current state (Calm or Stressed) using color-coded labels and icons.
+FR-7.2 | The system shall display the employee’s most recent heart rate, updated at least once per classification window.
+FR-7.3 | The system shall show an on-screen elevated-stress notice when the employee opens the app and the Stressed probability exceeds a configurable threshold (default 85%), without vibration or push notifications.
+FR-7.4 | The system shall show wellbeing suggestions (e.g. breathing and short-break tips) from the elevated-stress notice.
+FR-7.5 | The system shall display a notice stating that the system is a wellness tool and does not provide medical diagnosis.
+FR-7.6 | The system shall display the employee’s own state history for the last 24 hours.
+
+ID | Requirement
+FR-8.1 | The system shall present a check-in screen to the employee once per shift.
+FR-8.2 | The system shall allow the employee to start a check-in on demand.
+FR-8.3 | The system shall collect three tap-based answers: overall feeling (Fine/Tired/Unwell), pain or discomfort (No/Mild/Severe) and stress level (Low/Medium/High).
+FR-8.4 | The system shall store each check-in response with the employee identifier and timestamp.
+FR-8.5 | The system shall flag a case for HR review when the ML prediction and the self-reported stress level diverge.
+
+ID | Requirement
+FR-9.1 | The system shall generate an at-risk alert when an employee remains in the Stressed state for a configurable duration.
+FR-9.2 | The system shall display a list of at-risk employees on the dashboard home screen.
+FR-9.3 | The system shall record each alert with its type, employee, timestamp and status.
+FR-9.4 | The system shall allow an HR/Admin to acknowledge or dismiss an alert.
+
+ID | Requirement
+FR-10.1 | The system shall display a list of all employees with their current state and color-coded status.
+FR-10.2 | The system shall display average stress levels per department.
+FR-10.3 | The system shall identify and highlight the department with the highest stress level.
+FR-10.4 | The system shall provide comparison charts across departments.
+FR-10.5 | The system shall display stress trends over time (daily and weekly) per employee and per department.
+FR-10.6 | The system shall provide an employee detail view showing profile information, state history and a 24-hour graph.
+FR-10.7 | The system shall allow filtering of analytics by department, plant, shift and date range.
+FR-10.8 | The system shall display a shift-versus-department heatmap of average stress for the week.
+FR-10.9 | The system shall display the team average wellbeing trend for the past seven days.
+FR-10.10 | The system shall display the ML prediction and the self-report side by side per employee.
+
+ID | Requirement
+FR-11.1 | The system shall allow an HR/Admin to export a weekly wellbeing report as a PDF.
+
+ID | Requirement
+FR-12.1 | The system shall store user, organization, sensor, classification, alert and check-in data in a PostgreSQL database.
+FR-12.2 | The system shall allow authorized users to retrieve historical data by employee, department and date range.
+
+ID | Category | Requirement
+NFR-1.1 | Performance | The system shall return a classification result within 5 seconds of receiving a complete 60-second data window.
+NFR-1.2 | Performance | The mobile app shall display the elevated-stress notice within 5 seconds of it being generated.
+NFR-1.3 | Performance | The system shall respond to 95% of API requests within 2 seconds under normal load.
+NFR-1.4 | Performance | The web dashboard shall load each page within 3 seconds on a standard broadband connection.
+NFR-2.1 | Reliability and Availability | The mobile app shall retry a lost BLE connection at 5-second intervals without requiring user action.
+NFR-2.2 | Reliability and Availability | The mobile app shall retain locally stored data for at least one 8-hour shift when offline, with no loss on later synchronization.
+NFR-2.3 | Reliability and Availability | The backend shall remain available at least 95% of the time during testing and demonstration.
+NFR-2.4 | Reliability and Availability | The system shall not crash when the wearable sends malformed or incomplete data; it shall discard the invalid packet and continue.
+NFR-3.1 | ML Accuracy | The classification model shall achieve at least 75% accuracy (or an equivalent F1 score) under Leave-One-Subject-Out evaluation on the WESAD dataset.
+NFR-3.2 | ML Accuracy | The system shall extract the same features in live prediction as those used in model training.
+NFR-4.1 | Usability | The mobile app shall use plain language and large icons suitable for users with low digital literacy.
+NFR-4.2 | Usability | The mobile app shall present the employee’s current state within two taps of launch.
+NFR-4.3 | Usability | The self-report check-in shall be completable in under one minute without typing.
+NFR-4.4 | Usability | The system shall use color together with text or icons to convey state, so meaning does not depend on color alone.
+NFR-5.1 | Security | The system shall transmit all data between the app, dashboard and backend over HTTPS/TLS.
+NFR-5.2 | Security | The system shall store passwords only in hashed form.
+NFR-5.3 | Security | The system shall enforce role-based access control on every API endpoint.
+NFR-5.4 | Security | The system shall expire user sessions after a period of inactivity.
+NFR-5.5 | Security | The system shall protect against common web vulnerabilities such as SQL injection through parameterized queries and input validation.
+NFR-6.1 | Privacy | The system shall make an employee’s individual data accessible only to that employee and to authorized HR/Admin users.
+NFR-6.2 | Privacy | The system shall use aggregated data for department- and shift-level analytics.
+NFR-6.3 | Privacy | The system shall not present its output as a medical diagnosis.
+NFR-7.1 | Compatibility and Portability | The mobile app shall run on Android 8.0 or higher and shall support iOS as a secondary platform.
+NFR-7.2 | Compatibility and Portability | The web dashboard shall run on the latest versions of Chrome, Edge and Firefox.
+NFR-7.3 | Compatibility and Portability | The wearable shall communicate using Bluetooth Low Energy only.
+NFR-7.4 | Compatibility and Portability | The wearable shall send sensor data as BLE notifications rather than polled reads.
+NFR-8.1 | Scalability | The system shall support at least 50 employees streaming data concurrently within a single organization.
+NFR-9.1 | Maintainability | The system shall separate the BLE connection logic from the user interface in the mobile app.
+NFR-9.2 | Maintainability | The backend shall expose a documented REST API.
+NFR-9.3 | Maintainability | The source code shall be maintained under version control (GitHub).
+
+Field | Details
+Use Case Name | Login / Logout
+Use Case ID | UC01
+Actors | Employee, HR/Admin
+Summary | Users authenticate with email and password, get role-based access, and log out to end the session.
+Pre-conditions | 1. Account has been created by an HR/Admin and is active.
+Basic Flow | 1. User opens the mobile app (Employee) or web dashboard (HR/Admin). / 2. User enters email/employee ID and password. / 3. System authenticates the credentials (FR-1.1). / 4. System identifies the user’s role (FR-1.2). / 5. System opens the home screen for that role and restricts features and data to it (FR-1.3). / 6. User selects Logout. / 7. System ends the session (FR-1.6).
+Alternate Scenario | 1. Session expires after inactivity: user returns to the login screen (NFR-5.4).
+Post-conditions | 1. User is logged in with role-based access, or the session has ended.
+Exceptions | 1. Invalid credentials. / 2. Deactivated account. / 3. Network error.
+UC Cross Reference | FR-1: Authentication and Account Management
+
+Field | Details
+Use Case Name | Connect to Wearable Band
+Use Case ID | UC02
+Actors | Employee, Wearable Band (secondary)
+Summary | The employee grants permissions, scans for the band by its Service UUID and connects to receive sensor data, with automatic reconnection.
+Pre-conditions | 1. Employee is logged in. / 2. Band is on and phone Bluetooth is enabled.
+Basic Flow | 1. Employee selects Connect to band. / 2. System requests Bluetooth and location permissions (FR-3.1). / 3. System scans for devices advertising the band’s Service UUID (FR-3.2). / 4. Employee selects the band from the results (FR-3.3). / 5. App connects and subscribes to the BLE notification characteristics (FR-3.4). / 6. Band streams raw PPG, accelerometer, skin temperature and SpO2 values (FR-3.5). / 7. App displays the status as Connected (FR-3.6).
+Alternate Scenario | 1. Connection lost: status changes to Reconnecting and the app retries every 5 seconds without user action (FR-3.7, NFR-2.1). / 2. App moves to the background: connection is maintained (FR-3.8).
+Post-conditions | 1. App is connected and receiving sensor data.
+Exceptions | 1. Permissions denied: scan does not start. / 2. Band not found or connection fails: employee is notified (FR-3.9).
+UC Cross Reference | FR-3: Wearable Connectivity
+
+Field | Details
+Use Case Name | View Current State
+Use Case ID | UC03
+Actors | Employee, Wearable Band (secondary)
+Summary | Sensor data is parsed, sent to the backend, converted into features and classified as Calm or Stressed, and the result is shown to the employee.
+Pre-conditions | 1. Employee is logged in. / 2. App is connected to the band (UC02).
+Basic Flow | 1. App parses raw BLE bytes into numeric values (FR-4.1). / 2. App associates the data with the logged-in employee (FR-4.2). / 3. App sends the data to the backend (FR-4.3). / 4. Backend buffers 60 seconds of data per employee (FR-4.6). / 5. Backend detects heartbeat peaks to derive RR intervals (FR-5.1). / 6. Backend calculates HR_mean and RMSSD (FR-5.2), SMA (FR-5.3), and TEMP_mean and TEMP_delta against the baseline from the first five minutes of the shift (FR-5.4, FR-5.5). / 7. The Random Forest model trained on WESAD wrist data classifies the window as Calm or Stressed (FR-5.6, FR-5.8). / 8. Backend stores the result with timestamp and employee identifier (FR-5.7) within 5 seconds (NFR-1.1). / 9. App shows the state with a color-coded label and icon (FR-7.1) and the wellness-tool notice (FR-7.5).
+Alternate Scenario | 1. No internet: app stores data locally (FR-4.4) and syncs when the connection returns (FR-4.5). / 2. Baseline not yet captured: window is processed as calibrating.
+Post-conditions | 1. Classification is stored. / 2. Employee sees the current state.
+Exceptions | 1. Malformed or incomplete packet: discarded and processing continues (NFR-2.4). / 2. Network error.
+UC Cross Reference | FR-4: Data Acquisition and Transmission; FR-5: Feature Extraction and Stress Classification; FR-7: Employee Mobile App Features
+
+Field | Details
+Use Case Name | View Live Heart Rate & SpO2
+Use Case ID | UC04
+Actors | Employee
+Summary | The employee sees their latest heart rate and live SpO2 value on the home screen.
+Pre-conditions | 1. Employee is logged in. / 2. App is connected to the band.
+Basic Flow | 1. Employee opens the home screen. / 2. System displays the most recent heart rate, updated at least once per classification window (FR-7.2). / 3. System displays the live SpO2 value (FR-6.3).
+Alternate Scenario | 1. Band disconnected: last known values stay on screen with the Reconnecting status.
+Post-conditions | 1. Employee has viewed current heart rate and SpO2.
+Exceptions | 1. SpO2 unavailable or band removed: “not available” is shown.
+UC Cross Reference | FR-6: SpO2 Monitoring; FR-7: Employee Mobile App Features
+
+Field | Details
+Use Case Name | Receive Stress Notice
+Use Case ID | UC05
+Actors | Employee
+Summary | When the Stressed probability exceeds the threshold, the employee sees an on-screen elevated-stress notice on opening the app. No vibration or push notification is used. SpO2 is checked separately.
+Pre-conditions | 1. Employee is logged in and connected. / 2. Backend is classifying windows (UC03).
+Basic Flow | 1. Backend classifies a window and the Stressed probability exceeds the configurable threshold, 85% by default (FR-7.3). / 2. Employee opens the app. / 3. App shows the elevated-stress notice on screen, within 5 seconds of it being generated. / 4. Employee may open wellbeing suggestions from the notice (UC06).
+Alternate Scenario | 1. Probability at or below the threshold: no notice, the current state is shown. / 2. SpO2 below 95%: independently of the ML model (FR-6.1), the backend generates a critical alert (FR-6.2), records it (FR-9.3) and the HR dashboard shows a badge (FR-6.4).
+Post-conditions | 1. Notice is shown to the employee. The notice itself is not stored as a separate record.
+Exceptions | 1. Network error: notice appears once the connection is restored.
+UC Cross Reference | FR-6: SpO2 Monitoring; FR-7: Employee Mobile App Features; FR-9: Alerts and Early Warning
+
+Field | Details
+Use Case Name | View Wellbeing Suggestions
+Use Case ID | UC06
+Actors | Employee
+Summary | From the elevated-stress notice, the employee can see simple wellbeing suggestions, such as breathing and short-break tips. Nothing is recorded.
+Pre-conditions | 1. Employee is viewing an elevated-stress notice (UC05).
+Basic Flow | 1. Employee selects the suggestions option on the notice. / 2. App displays wellbeing suggestions (FR-7.4). / 3. Employee reads them and closes the screen.
+Alternate Scenario | 1. Employee ignores the suggestions: app returns to the home screen.
+Post-conditions | 1. Suggestions have been shown. No data is saved.
+Exceptions | None.
+UC Cross Reference | FR-7: Employee Mobile App Features
+
+Field | Details
+Use Case Name | Submit Self-Report Check-in
+Use Case ID | UC07
+Actors | Employee
+Summary | The employee answers three tap-based questions once per shift or on demand, adding subjective data to the sensor data.
+Pre-conditions | 1. Employee is logged in.
+Basic Flow | 1. System presents the check-in screen once per shift (FR-8.1), or the employee starts one on demand (FR-8.2). / 2. Employee taps how they feel: Fine, Tired or Unwell (FR-8.3). / 3. Employee taps pain or discomfort: No, Mild or Severe (FR-8.3). / 4. Employee taps stress level: Low, Medium or High (FR-8.3). / 5. Employee submits. / 6. System stores the response with employee identifier and timestamp (FR-8.4). / 7. App confirms submission.
+Alternate Scenario | 1. A question is unanswered: app asks the employee to answer before submitting.
+Post-conditions | 1. Check-in is stored and available for comparison with the ML state (UC17). / 2. Check-in is completed in under one minute without typing (NFR-4.3).
+Exceptions | 1. Submission fails: error shown, employee can retry.
+UC Cross Reference | FR-8: Worker Self-Report Check-in
+
+Field | Details
+Use Case Name | View 24-Hour State History
+Use Case ID | UC08
+Actors | Employee
+Summary | The employee views their own state history for the last 24 hours.
+Pre-conditions | 1. Employee is logged in.
+Basic Flow | 1. Employee selects State history. / 2. System retrieves the employee’s own results for the last 24 hours (FR-7.6, FR-12.2), visible only to them and authorized HR/Admin users (NFR-6.1). / 3. App displays the history.
+Alternate Scenario | 1. No data in the last 24 hours: “no data yet” is shown.
+Post-conditions | 1. Employee has viewed their history.
+Exceptions | 1. Network error.
+UC Cross Reference | FR-7: Employee Mobile App Features; FR-12: Data Management
+
+Field | Details
+Use Case Name | Manage Employee Accounts
+Use Case ID | UC09
+Actors | HR/Admin
+Summary | HR/Admin creates employee accounts, assigns departments, and edits, deactivates or deletes accounts.
+Pre-conditions | 1. HR/Admin is logged in to the web dashboard.
+Basic Flow | 1. HR/Admin opens Employee management and selects Create employee. / 2. HR/Admin enters Employee ID, name, department, designation and login credentials (FR-1.4), assigning the department at registration (FR-2.2). / 3. System validates and saves the account with the password hashed (NFR-5.2). / 4. HR/Admin may edit, deactivate or delete an account (FR-1.5). / 5. System saves the change and refreshes the list.
+Alternate Scenario | 1. Deactivation or deletion cancelled: no changes made. / 2. Deactivated employee can no longer log in (UC01).
+Post-conditions | 1. Account created, updated, deactivated or deleted.
+Exceptions | 1. Duplicate Employee ID or email. / 2. Required field missing. / 3. Network error.
+UC Cross Reference | FR-1: Authentication and Account Management; FR-2: Organization Management
+
+Field | Details
+Use Case Name | Manage Departments
+Use Case ID | UC10
+Actors | HR/Admin
+Summary | HR/Admin creates, edits and deletes departments such as Production, Quality Assurance and Maintenance.
+Pre-conditions | 1. HR/Admin is logged in.
+Basic Flow | 1. HR/Admin opens Departments. / 2. HR/Admin creates a department (FR-2.1). / 3. HR/Admin edits or deletes an existing department (FR-2.1). / 4. System saves the change and refreshes the list.
+Alternate Scenario | 1. Deletion cancelled: no changes made.
+Post-conditions | 1. Department list is updated and available for employee assignment.
+Exceptions | 1. Duplicate or empty department name.
+UC Cross Reference | FR-2: Organization Management
+
+Field | Details
+Use Case Name | Manage Plants & Shifts
+Use Case ID | UC11
+Actors | HR/Admin
+Summary | HR/Admin defines plants and shifts, assigns employees to them, and can register a wearable band by its unique identifier.
+Pre-conditions | 1. HR/Admin is logged in. / 2. Employees exist (UC09).
+Basic Flow | 1. HR/Admin opens Plants and Shifts. / 2. HR/Admin defines a plant (FR-2.3). / 3. HR/Admin defines shift types with name, start and end time (FR-2.3). / 4. HR/Admin assigns employees to shifts for specific dates (FR-2.3). / 5. HR/Admin may register a wearable band by entering its unique identifier (FR-2.4). / 6. System saves the plants, shifts, assignments and device.
+Alternate Scenario | 1. Edit cancelled: no changes made.
+Post-conditions | 1. Plants, shifts and assignments are stored for shift-level analytics. / 2. Registered device, if any, is stored.
+Exceptions | 1. Employee already assigned to that shift on that date. / 2. Device identifier already registered. / 3. Required field missing.
+UC Cross Reference | FR-2: Organization Management
+
+Field | Details
+Use Case Name | View Employee Status List
+Use Case ID | UC12
+Actors | HR/Admin
+Summary | HR/Admin sees all employees with current state, color-coded status and SpO2 alert badges.
+Pre-conditions | 1. HR/Admin is logged in. / 2. Classification data exists.
+Basic Flow | 1. HR/Admin opens the dashboard. / 2. System displays all employees with current state and color-coded status (FR-10.1). / 3. System shows each employee’s SpO2 value and an alert badge when below threshold (FR-6.4). / 4. HR/Admin may open an employee’s detail view (UC13).
+Alternate Scenario | 1. Employee has no recent data: “No data” is shown.
+Post-conditions | 1. HR/Admin has viewed all employees’ status.
+Exceptions | 1. Network error. / 2. Page does not load within 3 seconds (NFR-1.4).
+UC Cross Reference | FR-6: SpO2 Monitoring; FR-10: Web Dashboard Analytics
+
+Field | Details
+Use Case Name | View Employee Detail
+Use Case ID | UC13
+Actors | HR/Admin
+Summary | HR/Admin views an employee’s profile, state history, 24-hour graph and trends.
+Pre-conditions | 1. HR/Admin is logged in and has selected an employee (UC12).
+Basic Flow | 1. System retrieves the employee’s profile and history (FR-12.2). / 2. System displays profile, state history and the 24-hour graph (FR-10.6). / 3. System displays daily and weekly stress trends (FR-10.5).
+Alternate Scenario | 1. Employee has no history: empty state shown.
+Post-conditions | 1. HR/Admin has viewed the detail. Individual data is visible only to authorized HR/Admin users and the employee (NFR-6.1).
+Exceptions | 1. Network error.
+UC Cross Reference | FR-10: Web Dashboard Analytics; FR-12: Data Management
+
+Field | Details
+Use Case Name | View Well being Analytics
+Use Case ID | UC14
+Actors | HR/Admin
+Summary | HR/Admin views aggregated stress data by department or by shift, and can filter it by department, plant, shift and date range.
+Pre-conditions | 1. HR/Admin is logged in. / 2. Classification data exists.
+Basic Flow | 1. HR/Admin opens Analytics. / 2. In the department view, the system shows average stress per department using aggregated data (FR-10.2, NFR-6.2), highlights the highest-stress department (FR-10.3), shows comparison charts (FR-10.4) and daily and weekly trends (FR-10.5). / 3. In the shift view, the system shows the shift-versus-department heatmap for the week (FR-10.8) and the team average wellbeing trend for the past seven days (FR-10.9). / 4. HR/Admin applies filters by department, plant, shift and date range (FR-10.7). / 5. System retrieves the matching historical data (FR-12.2) and refreshes the view.
+Alternate Scenario | 1. Less than a week of data: available data is shown. / 2. Filters cleared: the full view is shown.
+Post-conditions | 1. HR/Admin has viewed the analytics for the selected view and filters.
+Exceptions | 1. No data available or no data matches the filters: empty state shown. / 2. Invalid date range.
+UC Cross Reference | FR-10: Web Dashboard Analytics; FR-12: Data Management
+
+Field | Details
+Use Case Name | View At-Risk Employees
+Use Case ID | UC15
+Actors | HR/Admin
+Summary | The system raises an alert when an employee stays Stressed for a configured duration, and HR/Admin sees these employees on the home screen.
+Pre-conditions | 1. HR/Admin is logged in.
+Basic Flow | 1. Backend generates an at-risk alert when an employee has remained Stressed for the configured duration (FR-9.1). / 2. System records the alert with type, employee, timestamp and status (FR-9.3). / 3. HR/Admin opens the dashboard home screen. / 4. System lists at-risk employees (FR-9.2). / 5. HR/Admin may acknowledge or dismiss an alert (UC16).
+Alternate Scenario | 1. No at-risk employees: empty list shown and monitoring continues.
+Post-conditions | 1. HR/Admin has seen currently at-risk employees.
+Exceptions | 1. Network error.
+UC Cross Reference | FR-9: Alerts and Early Warning
+
+Field | Details
+Use Case Name | Acknowledge / Dismiss Alert
+Use Case ID | UC16
+Actors | HR/Admin
+Summary | HR/Admin handles an open alert by acknowledging or dismissing it.
+Pre-conditions | 1. An open alert exists and HR/Admin is viewing it (UC15 or UC17).
+Basic Flow | 1. HR/Admin selects an alert. / 2. HR/Admin chooses Acknowledge or Dismiss (FR-9.4). / 3. System saves the new status with the handling HR/Admin (FR-9.3). / 4. Dashboard refreshes the alert list.
+Alternate Scenario | 1. Action cancelled: status unchanged.
+Post-conditions | 1. Alert status is Acknowledged or Dismissed.
+Exceptions | 1. Alert already handled: current status shown. / 2. Network error.
+UC Cross Reference | FR-9: Alerts and Early Warning
+
+Field | Details
+Use Case Name | Review Divergence Flags
+Use Case ID | UC17
+Actors | HR/Admin
+Summary | When the ML prediction and the employee’s self-reported stress level disagree, the case is flagged for HR review.
+Pre-conditions | 1. Employee has submitted a check-in (UC07). / 2. An ML classification exists for the same shift.
+Basic Flow | 1. System compares the ML prediction with the self-reported stress level and detects divergence (FR-8.5). / 2. System flags the case for HR review and records it as an alert (FR-8.5, FR-9.3). / 3. HR/Admin opens the flagged cases. / 4. System shows the ML prediction and self-report side by side (FR-10.10). / 5. HR/Admin acknowledges or dismisses the flag (UC16, FR-9.4).
+Alternate Scenario | 1. ML and self-report agree: no flag raised.
+Post-conditions | 1. Flagged case reviewed and status updated.
+Exceptions | 1. No check-in for the shift: no comparison made.
+UC Cross Reference | FR-8: Worker Self-Report Check-in; FR-9: Alerts and Early Warning; FR-10: Web Dashboard Analytics
+
+Field | Details
+Use Case Name | Export Weekly PDF Report
+Use Case ID | UC18
+Actors | HR/Admin
+Summary | HR/Admin exports a weekly wellbeing report as a PDF.
+Pre-conditions | 1. HR/Admin is logged in. / 2. Data exists for the week.
+Basic Flow | 1. HR/Admin selects Export Weekly Report. / 2. System retrieves the week’s data (FR-12.2). / 3. System generates the weekly wellbeing report as a PDF (FR-11.1). / 4. HR/Admin downloads the PDF.
+Alternate Scenario | 1. Export cancelled: no file produced.
+Post-conditions | 1. Weekly PDF produced.
+Exceptions | 1. No data for the week. / 2. PDF generation fails.
+UC Cross Reference | FR-11: Reporting; FR-12: Data Management
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC01-01 | Employee logs in with valid credentials | Active employee account exists | Valid email and password in the mobile app | User is authenticated and the employee home screen opens | -
+TC01-02 | HR/Admin logs in with valid credentials | Active HR/Admin account exists | Valid email and password on the web dashboard | User is authenticated and the HR/Admin dashboard opens | -
+TC01-03 | Login with wrong password | Active account exists | Valid email, incorrect password | Login is rejected, an error message is shown and no session is created | -
+TC01-04 | Login with a deactivated account | Account has been deactivated by HR/Admin | Valid email and password of the deactivated account | Login is denied | -
+TC01-05 | Role-based access restriction | Employee is logged in | Employee tries to open an HR/Admin page or call an HR/Admin API endpoint | Access is denied (403 Forbidden) | -
+TC01-06 | User logs out | User is logged in | Select Logout | Session ends and the login screen is shown; protected pages are no longer accessible | -
+TC01-07 | HR/Admin creates an employee account | HR/Admin is logged in | Employee ID, name, department, designation, login credentials | Account is saved, the password is stored hashed and the employee appears in the list | -
+TC01-08 | Duplicate email on account creation | HR/Admin is logged in; an account with the email exists | Create an employee with an existing email | Validation error is shown and no account is created | -
+TC01-09 | HR/Admin edits, deactivates and deletes an account | HR/Admin is logged in; employee account exists | Edit details, then deactivate, then delete the account | Each change is saved and the list is refreshed; the deactivated employee cannot log in | 
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC02-01 | Create a department | HR/Admin is logged in | Department name, e.g. Production | Department is saved and appears in the department list | -
+TC02-02 | Edit and delete a department | Department exists | Rename the department, then delete it | Changes are saved and the list is refreshed | -
+TC02-03 | Duplicate or empty department name | HR/Admin is logged in; department exists | Create a department with an existing name, then with an empty name | Validation error is shown and nothing is saved | -
+TC02-04 | Assign department during employee registration | Departments exist | Create an employee and select a department | Employee is saved with the selected department | -
+TC02-05 | Define a plant and shift types | HR/Admin is logged in | Plant name; shift name, start time and end time | Plant and shift types are saved | -
+TC02-06 | Assign an employee to a shift | Employee and shift type exist | Select employee, shift type and date | Shift assignment is saved for that date | -
+TC02-07 | Duplicate shift assignment | Employee already assigned to the shift on that date | Assign the same employee to the same shift and date | Assignment is rejected with an error message | -
+TC02-08 | Register a wearable device | HR/Admin is logged in | Unique device identifier and label | Device is saved in the system | -
+TC02-09 | Register an already registered device | Device identifier exists | Register the same identifier again | Error is shown and no duplicate is saved | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC03-01 | Permissions requested before scan | Employee logged in; permissions not yet granted | Select Connect to band | App requests Bluetooth and location permissions before scanning | -
+TC03-02 | Permissions denied | Employee logged in | Deny the permission request | Scan does not start and the employee is informed why permissions are needed | -
+TC03-03 | Scan by Service UUID | Permissions granted; band is on; other BLE devices nearby | Start scan | Only devices advertising the band’s Service UUID are listed | -
+TC03-04 | Select and connect to the band | Band appears in scan results | Select the band | App connects to the band and subscribes to its notification characteristics | -
+TC03-05 | Receive sensor data through notifications | App connected to the band | Band streams data | Packets arrive as BLE notifications (no polling) | -
+TC03-06 | Receive all sensor values | App connected; band worn | Band streams data | App receives raw PPG, 3-axis accelerometer, skin temperature and SpO2 values | -
+TC03-07 | Connection status display | App connected | Connect, move out of range, return | Status shows Connected, then Reconnecting, then Disconnected or Connected as appropriate | -
+TC03-08 | Automatic reconnection | App was connected; connection is lost | Band goes out of range, then returns | App retries every 5 seconds without user action and reconnects | -
+TC03-09 | Connection maintained in background | App connected | Send the app to the background for several minutes | Connection and data streaming continue | -
+TC03-10 | Band not found or connection fails | Permissions granted; band is off | Start scan | Employee is notified that the band cannot be found or the connection failed | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC04-01 | Parse raw BLE bytes | App connected to the band | Raw PPG, motion and status packets | Bytes are converted into numeric sensor values (PPG, acceleration, skin temperature, SpO2) | -
+TC04-02 | Data tied to the logged-in employee | Employee is logged in and connected | Sensor data streams | Data sent to the backend carries the logged-in employee’s identifier | -
+TC04-03 | Transmit data to the backend | Internet available; app connected | Sensor data streams | Backend receives the data | -
+TC04-04 | Offline storage | App connected; internet turned off | Sensor data streams | Data is stored locally on the phone | -
+TC04-05 | Sync after reconnect | Data stored locally | Turn the internet back on | Stored data is sent to the backend with no loss | -
+TC04-06 | 60-second buffering | Backend receiving data | Stream data for 60 seconds | Backend holds the data per employee and completes one window for feature extraction | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC05-01 | Peak detection and RR intervals | A 60-second PPG window is available | PPG window | Heartbeat peaks are detected and RR intervals are derived | -
+TC05-02 | HR and RMSSD calculation | RR intervals are available | Known RR interval list | HR_mean and RMSSD match the expected values | -
+TC05-03 | SMA calculation | A 60-second accelerometer window is available | Known acceleration samples | SMA matches the expected value | -
+TC05-04 | Baseline temperature capture | New shift started | Skin temperature for the first five minutes | Baseline is stored for the shift and TEMP_delta is computed against it | -
+TC05-05 | Classify a window | Trained model is loaded; features are available | Feature vector of a complete window | Window is labelled Calm or Stressed with a probability | -
+TC05-06 | Store the classification | Window has been classified | Classification result | Result is saved with timestamp and employee identifier | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC06-01 | SpO2 below threshold | Employee connected | SpO2 value of 93% | Critical alert is generated and recorded | -
+TC06-02 | SpO2 at normal level | Employee connected | SpO2 value of 97% | No alert is generated | -
+TC06-03 | SpO2 independent of the ML model | Employee connected | Low SpO2 while the state is Calm | SpO2 alert is still raised and the ML state is unchanged | -
+TC06-04 | Live SpO2 on the mobile app | App connected; band worn | Band streams SpO2 | Current SpO2 value is shown on the app | -
+TC06-05 | SpO2 and alert badge on the dashboard | Employee has a low SpO2 alert | HR/Admin opens the dashboard | Employee’s SpO2 value and an alert badge are shown | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC07-01 | Current state display | Employee connected; a window has been classified | Open the home screen | State (Calm or Stressed) is shown with a color-coded label and icon | -
+TC07-02 | Most recent heart rate | Employee connected | Open the home screen | Latest heart rate is shown and updated at least once per classification window | -
+TC07-03 | Stress notice above threshold | Stressed probability is above 85% | Open the app | On-screen elevated-stress notice is shown, with no vibration or push notification | -
+TC07-04 | No notice at or below threshold | Stressed probability is at or below 85% | Open the app | No notice is shown; only the current state is displayed | -
+TC07-05 | View wellbeing suggestions | Elevated-stress notice is displayed | Select the suggestions option | Wellbeing suggestions (breathing and short-break tips) are shown and nothing is saved | -
+TC07-06 | Wellness-tool disclaimer | Employee is logged in | Open the home screen | Notice states the system is a wellness tool and not a medical diagnosis | -
+TC07-07 | 24-hour state history | Employee has results from the last 24 hours | Select State history | Only the employee’s own states for the last 24 hours are shown | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC08-01 | Check-in shown once per shift | Employee starts a shift | Open the app | Check-in screen is presented once for that shift | -
+TC08-02 | On-demand check-in | Employee is logged in | Start a check-in manually | Check-in screen opens | -
+TC08-03 | Complete and submit check-in | Check-in screen is open | Select Fine/Tired/Unwell, No/Mild/Severe, Low/Medium/High, then submit | Response is accepted and the app confirms submission, without any typing | -
+TC08-04 | Unanswered question | Check-in screen is open | Submit with one question unanswered | App asks the employee to answer before submitting | -
+TC08-05 | Store the response | Check-in submitted | Submit a completed check-in | Response is stored with employee identifier and timestamp | -
+TC08-06 | Divergence flag | Check-in submitted and ML classification exists for the shift | ML state Stressed with self-report Low (or ML Calm with self-report High) | Case is flagged for HR review | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC09-01 | Sustained stress alert | Employee is being classified | Stressed state for the configured duration | At-risk alert is generated | -
+TC09-02 | No alert for short stress | Employee is being classified | Stressed state for less than the configured duration | No at-risk alert is generated | -
+TC09-03 | At-risk list on dashboard | At-risk alert exists | HR/Admin opens the dashboard home | Employee appears in the at-risk list | -
+TC09-04 | Alert record | Alert has been generated | Check the stored alert | Alert is stored with type, employee, timestamp and status | -
+TC09-05 | Acknowledge an alert | Open alert exists | HR/Admin selects Acknowledge | Status changes to Acknowledged and the list is refreshed | -
+TC09-06 | Dismiss an alert | Open alert exists | HR/Admin selects Dismiss | Status changes to Dismissed and the list is refreshed | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC10-01 | Employee status list | HR/Admin logged in; classification data exists | Open the dashboard | All employees are listed with current state and color-coded status | -
+TC10-02 | Department average stress | Data exists for several departments | Open department analytics | Average stress per department is shown using aggregated data | -
+TC10-03 | Highest-stress department | Data exists for several departments | Open department analytics | Department with the highest stress is highlighted | -
+TC10-04 | Department comparison charts | Data exists for several departments | Open department analytics | Comparison charts across departments are displayed | -
+TC10-05 | Daily and weekly trends | Several days of data exist | Open an employee or department trend view | Daily and weekly stress trends are displayed | -
+TC10-06 | Employee detail view | Employee has history | Select an employee from the list | Profile information, state history and 24-hour graph are shown | -
+TC10-07 | Filter analytics | Data exists across departments, plants and shifts | Select department, plant, shift and date range | Analytics refresh to show only the matching data | -
+TC10-08 | Filter with no matching data | Analytics screen is open | Select a filter that matches nothing | Empty state is shown | -
+TC10-09 | Shift heatmap | A week of data exists | Open shift analytics | Shift-versus-department heatmap of average stress for the week is displayed | -
+TC10-10 | Weekly wellbeing trend | A week of data exists | Open shift analytics | Team average wellbeing trend for the past seven days is displayed | -
+TC10-11 | ML vs self-report side by side | Employee has a classification and a check-in | Open the employee’s comparison view | ML prediction and self-report are shown side by side | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC11-01 | Export weekly PDF report | HR/Admin logged in; data exists for the week | Select Export Weekly Report | A weekly wellbeing report PDF is generated and downloaded | -
+TC11-02 | Export with no data | HR/Admin logged in; no data for the week | Select Export Weekly Report | HR/Admin is notified and no PDF is generated | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC12-01 | Data stored in PostgreSQL | System has been used | Check the database tables | User, organization, classification, alert and check-in records are stored in PostgreSQL | -
+TC12-02 | Retrieve history by employee | Historical data exists | Request history for one employee | Only that employee’s records are returned | -
+TC12-03 | Retrieve history by department and date range | Historical data exists | Request data for a department and date range | Only the matching records are returned | -
+TC12-04 | Unauthorized retrieval | Employee is logged in | Employee requests another employee’s history | Access is denied | -
+
+Team Member | Activity
+<Name 1> | Activity 01
+ | Activity 02
+ | Activity 03
+ | Activity 04
+ | <Activity n>
+
+[1] | S. Gedam and S. Paul, “A review on mental stress detection using wearable sensors and machine learning techniques,” IEEE Access, vol. 9, pp. 84045–84066, 2021, doi: 10.1109/ACCESS.2021.3085502.
+[2] | Big Health, “The impact of good mental health: Manufacturing,” Manufacturers Alliance, 2021. [Online]. Available: https://www.manufacturersalliance.org/sites/default/files/2021-07/Cost%20of%20Mental%20Health%20Report%20%E2%80%94%20Manufacturing.pdf
+[3] | Make UK, “The state of wellbeing in UK manufacturing,” Feb. 2026. [Online]. Available: https://www.makeuk.org/insights/reports/state-wellbeing-2026
+[4] | C. Biron, M. Karanika-Murray, and H. Ivers, “The health-performance framework of presenteeism: A proof-of-concept study,” Front. Psychol., vol. 13, Art. no. 1029434, Nov. 2022, doi: 10.3389/fpsyg.2022.1029434.
+[5] | P. Schmidt, A. Reiss, R. Dürichen, C. Marberger, and K. Van Laerhoven, “Introducing WESAD, a multimodal dataset for wearable stress and affect detection,” in Proc. 20th ACM Int. Conf. Multimodal Interaction (ICMI), Boulder, CO, USA, Oct. 2018, pp. 400–408, doi: 10.1145/3242969.3242985.
+[6] | M. Wu, H. Cao, H.-L. Nguyen, K. Surmacz, and C. Hargrove, “Modeling perceived stress via HRV and accelerometer sensor streams,” in Proc. 37th Annu. Int. Conf. IEEE Eng. Med. Biol. Soc. (EMBC), Milan, Italy, Aug. 2015, pp. 1625–1628, doi: 10.1109/EMBC.2015.7318686.
+[7] | M. Awada, B. Becerik-Gerber, G. Lucas, and S. C. Roll, “Predicting office workers’ productivity: A machine learning approach integrating physiological, behavioral, and psychological indicators,” Sensors, vol. 23, no. 21, Art. no. 8694, Oct. 2023, doi: 10.3390/s23218694.
+[8] | H. Okawara, Y. Shiraishi, K. Sato, M. Nakamura, and Y. Katsumata, “Visually assessing work performance using a smartwatch via day-to-day fluctuations in heart rate variability,” Digit. Health, vol. 10, Art. no. 20552076241239240, 2024, doi: 10.1177/20552076241239240.
+[9] | / A. Hendryani, D. Gunawan, M. Rizkinia, R. N. Hidayati, and F. Y. Hermawan, “Real-time stress detection and monitoring system using IoT-based physiological signals,” Bull. Electr. Eng. Inform., vol. 12, no. 5, pp. 2807–2815, Oct. 2023, doi: 10.11591/eei.v12i5.5132.
+[10] | K. Georgiou, A. V. Larentzakis, N. N. Khamis, G. I. Alsuhaibani, Y. A. Alaska, and E. J. Giallafos, “Can wearable devices accurately measure heart rate variability? A systematic review,” Folia Med., vol. 60, no. 1, pp. 7–20, Mar. 2018, doi: 10.2478/folmed-2018-0012.
+[11] | Bodytrak, “Heat stress monitors for workplace safety.” [Online]. Available: https://bodytrak.co/ (accessed Nov. 7, 2026).
+[12] | J. Rubenstone, “Wearable biometric sensor brings better data on heat-related illness in construction,” Engineering News-Record, Dec. 29, 2020. [Online]. Available: https://www.enr.com/articles/50929-wearable-biometric-sensor-brings-better-data-on-heat-related-illness-in-construction (accessed Nov. 7, 2026).

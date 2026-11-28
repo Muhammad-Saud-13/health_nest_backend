@@ -1,0 +1,253 @@
+Use Case Description
+UC01: Login / Logout
+Table 2.17. Use Case Description for UC01 – Login / Logout
+UC02: Connect to Wearable Band
+Table 2.18. Use Case Description for UC02 - Connect to Wearable Band
+UC03: View Current State
+Table 2.19. Use Case Description for UC03 - View Current State
+UC04: View Live Heart Rate & SpO2
+Table 2.20. Use Case Description for UC04 - View Live Heart Rate & SpO2 
+UC05: Receive Stress Notice
+Table 2.21. Use Case Description for UC01 – Receive Stress Notice
+UC06: View Wellbeing Suggestions
+Table 2.22. Use Case Description for UC06 – View Wellbeing Suggestions
+UC07: Submit Self-Report Check-in
+Table 2.23. Use Case Description for UC07 - Submit Self-Report Check-in
+UC08: View 24-Hour State History
+Table 2.24. Use Case Description for UC08 - View 24-Hour State History
+UC09: Manage Employee Accounts
+Table 2.25. Use Case Description for UC09 - Manage Employee Accounts
+UC10: Manage Departments
+Table 2.26. Use Case Description for UC10 - Manage Departments
+UC11: Manage Plants & Shifts
+Table 2.27. Use Case Description for UC11 - Manage Plants & Shifts
+UC12: View Employee Status List
+Table 2.28. Use Case Description for UC12 - View Employee Status List
+UC13: View Employee Detail
+Table 2.29. Use Case Description for UC13 - View Employee Detail
+UC14: View Well being Analytics
+Table 2.30. Use Case Description for UC14 - View Well being Analytics
+UC15: View At-Risk Employees
+Table 2.31. Use Case Description for UC15 - View At-Risk Employees 
+UC16: Acknowledge / Dismiss Alert
+Table 2.32. Use Case Description for UC16 - Acknowledge / Dismiss Alert
+UC17: Review Divergence Flags
+Table 2.33. Use Case Description for UC17 - Review Divergence Flags
+UC18: Export Weekly PDF Report
+Table 2.34. Use Case Description for UC18 - Export Weekly PDF Report
+
+Field | Details
+Use Case Name | Login / Logout
+Use Case ID | UC01
+Actors | Employee, HR/Admin
+Summary | Users authenticate with email and password, get role-based access, and log out to end the session.
+Pre-conditions | 1. Account has been created by an HR/Admin and is active.
+Basic Flow | 1. User opens the mobile app (Employee) or web dashboard (HR/Admin). / 2. User enters email/employee ID and password. / 3. System authenticates the credentials (FR-1.1). / 4. System identifies the user’s role (FR-1.2). / 5. System opens the home screen for that role and restricts features and data to it (FR-1.3). / 6. User selects Logout. / 7. System ends the session (FR-1.6).
+Alternate Scenario | 1. Session expires after inactivity: user returns to the login screen (NFR-5.4).
+Post-conditions | 1. User is logged in with role-based access, or the session has ended.
+Exceptions | 1. Invalid credentials. / 2. Deactivated account. / 3. Network error.
+UC Cross Reference | FR-1: Authentication and Account Management
+
+Field | Details
+Use Case Name | Connect to Wearable Band
+Use Case ID | UC02
+Actors | Employee, Wearable Band (secondary)
+Summary | The employee grants permissions, scans for the band by its Service UUID and connects to receive sensor data, with automatic reconnection.
+Pre-conditions | 1. Employee is logged in. / 2. Band is on and phone Bluetooth is enabled.
+Basic Flow | 1. Employee selects Connect to band. / 2. System requests Bluetooth and location permissions (FR-3.1). / 3. System scans for devices advertising the band’s Service UUID (FR-3.2). / 4. Employee selects the band from the results (FR-3.3). / 5. App connects and subscribes to the BLE notification characteristics (FR-3.4). / 6. Band streams raw PPG, accelerometer, skin temperature and SpO2 values (FR-3.5). / 7. App displays the status as Connected (FR-3.6).
+Alternate Scenario | 1. Connection lost: status changes to Reconnecting and the app retries every 5 seconds without user action (FR-3.7, NFR-2.1). / 2. App moves to the background: connection is maintained (FR-3.8).
+Post-conditions | 1. App is connected and receiving sensor data.
+Exceptions | 1. Permissions denied: scan does not start. / 2. Band not found or connection fails: employee is notified (FR-3.9).
+UC Cross Reference | FR-3: Wearable Connectivity
+
+Field | Details
+Use Case Name | View Current State
+Use Case ID | UC03
+Actors | Employee, Wearable Band (secondary)
+Summary | Sensor data is parsed, sent to the backend, converted into features and classified as Calm or Stressed, and the result is shown to the employee.
+Pre-conditions | 1. Employee is logged in. / 2. App is connected to the band (UC02).
+Basic Flow | 1. App parses raw BLE bytes into numeric values (FR-4.1). / 2. App associates the data with the logged-in employee (FR-4.2). / 3. App sends the data to the backend (FR-4.3). / 4. Backend buffers 60 seconds of data per employee (FR-4.6). / 5. Backend detects heartbeat peaks to derive RR intervals (FR-5.1). / 6. Backend calculates HR_mean and RMSSD (FR-5.2), SMA (FR-5.3), and TEMP_mean and TEMP_delta against the baseline from the first five minutes of the shift (FR-5.4, FR-5.5). / 7. The Random Forest model trained on WESAD wrist data classifies the window as Calm or Stressed (FR-5.6, FR-5.8). / 8. Backend stores the result with timestamp and employee identifier (FR-5.7) within 5 seconds (NFR-1.1). / 9. App shows the state with a color-coded label and icon (FR-7.1) and the wellness-tool notice (FR-7.5).
+Alternate Scenario | 1. No internet: app stores data locally (FR-4.4) and syncs when the connection returns (FR-4.5). / 2. Baseline not yet captured: window is processed as calibrating.
+Post-conditions | 1. Classification is stored. / 2. Employee sees the current state.
+Exceptions | 1. Malformed or incomplete packet: discarded and processing continues (NFR-2.4). / 2. Network error.
+UC Cross Reference | FR-4: Data Acquisition and Transmission; FR-5: Feature Extraction and Stress Classification; FR-7: Employee Mobile App Features
+
+Field | Details
+Use Case Name | View Live Heart Rate & SpO2
+Use Case ID | UC04
+Actors | Employee
+Summary | The employee sees their latest heart rate and live SpO2 value on the home screen.
+Pre-conditions | 1. Employee is logged in. / 2. App is connected to the band.
+Basic Flow | 1. Employee opens the home screen. / 2. System displays the most recent heart rate, updated at least once per classification window (FR-7.2). / 3. System displays the live SpO2 value (FR-6.3).
+Alternate Scenario | 1. Band disconnected: last known values stay on screen with the Reconnecting status.
+Post-conditions | 1. Employee has viewed current heart rate and SpO2.
+Exceptions | 1. SpO2 unavailable or band removed: “not available” is shown.
+UC Cross Reference | FR-6: SpO2 Monitoring; FR-7: Employee Mobile App Features
+
+Field | Details
+Use Case Name | Receive Stress Notice
+Use Case ID | UC05
+Actors | Employee
+Summary | When the Stressed probability exceeds the threshold, the employee sees an on-screen elevated-stress notice on opening the app. No vibration or push notification is used. SpO2 is checked separately.
+Pre-conditions | 1. Employee is logged in and connected. / 2. Backend is classifying windows (UC03).
+Basic Flow | 1. Backend classifies a window and the Stressed probability exceeds the configurable threshold, 85% by default (FR-7.3). / 2. Employee opens the app. / 3. App shows the elevated-stress notice on screen, within 5 seconds of it being generated. / 4. Employee may open wellbeing suggestions from the notice (UC06).
+Alternate Scenario | 1. Probability at or below the threshold: no notice, the current state is shown. / 2. SpO2 below 95%: independently of the ML model (FR-6.1), the backend generates a critical alert (FR-6.2), records it (FR-9.3) and the HR dashboard shows a badge (FR-6.4).
+Post-conditions | 1. Notice is shown to the employee. The notice itself is not stored as a separate record.
+Exceptions | 1. Network error: notice appears once the connection is restored.
+UC Cross Reference | FR-6: SpO2 Monitoring; FR-7: Employee Mobile App Features; FR-9: Alerts and Early Warning
+
+Field | Details
+Use Case Name | View Wellbeing Suggestions
+Use Case ID | UC06
+Actors | Employee
+Summary | From the elevated-stress notice, the employee can see simple wellbeing suggestions, such as breathing and short-break tips. Nothing is recorded.
+Pre-conditions | 1. Employee is viewing an elevated-stress notice (UC05).
+Basic Flow | 1. Employee selects the suggestions option on the notice. / 2. App displays wellbeing suggestions (FR-7.4). / 3. Employee reads them and closes the screen.
+Alternate Scenario | 1. Employee ignores the suggestions: app returns to the home screen.
+Post-conditions | 1. Suggestions have been shown. No data is saved.
+Exceptions | None.
+UC Cross Reference | FR-7: Employee Mobile App Features
+
+Field | Details
+Use Case Name | Submit Self-Report Check-in
+Use Case ID | UC07
+Actors | Employee
+Summary | The employee answers three tap-based questions once per shift or on demand, adding subjective data to the sensor data.
+Pre-conditions | 1. Employee is logged in.
+Basic Flow | 1. System presents the check-in screen once per shift (FR-8.1), or the employee starts one on demand (FR-8.2). / 2. Employee taps how they feel: Fine, Tired or Unwell (FR-8.3). / 3. Employee taps pain or discomfort: No, Mild or Severe (FR-8.3). / 4. Employee taps stress level: Low, Medium or High (FR-8.3). / 5. Employee submits. / 6. System stores the response with employee identifier and timestamp (FR-8.4). / 7. App confirms submission.
+Alternate Scenario | 1. A question is unanswered: app asks the employee to answer before submitting.
+Post-conditions | 1. Check-in is stored and available for comparison with the ML state (UC17). / 2. Check-in is completed in under one minute without typing (NFR-4.3).
+Exceptions | 1. Submission fails: error shown, employee can retry.
+UC Cross Reference | FR-8: Worker Self-Report Check-in
+
+Field | Details
+Use Case Name | View 24-Hour State History
+Use Case ID | UC08
+Actors | Employee
+Summary | The employee views their own state history for the last 24 hours.
+Pre-conditions | 1. Employee is logged in.
+Basic Flow | 1. Employee selects State history. / 2. System retrieves the employee’s own results for the last 24 hours (FR-7.6, FR-12.2), visible only to them and authorized HR/Admin users (NFR-6.1). / 3. App displays the history.
+Alternate Scenario | 1. No data in the last 24 hours: “no data yet” is shown.
+Post-conditions | 1. Employee has viewed their history.
+Exceptions | 1. Network error.
+UC Cross Reference | FR-7: Employee Mobile App Features; FR-12: Data Management
+
+Field | Details
+Use Case Name | Manage Employee Accounts
+Use Case ID | UC09
+Actors | HR/Admin
+Summary | HR/Admin creates employee accounts, assigns departments, and edits, deactivates or deletes accounts.
+Pre-conditions | 1. HR/Admin is logged in to the web dashboard.
+Basic Flow | 1. HR/Admin opens Employee management and selects Create employee. / 2. HR/Admin enters Employee ID, name, department, designation and login credentials (FR-1.4), assigning the department at registration (FR-2.2). / 3. System validates and saves the account with the password hashed (NFR-5.2). / 4. HR/Admin may edit, deactivate or delete an account (FR-1.5). / 5. System saves the change and refreshes the list.
+Alternate Scenario | 1. Deactivation or deletion cancelled: no changes made. / 2. Deactivated employee can no longer log in (UC01).
+Post-conditions | 1. Account created, updated, deactivated or deleted.
+Exceptions | 1. Duplicate Employee ID or email. / 2. Required field missing. / 3. Network error.
+UC Cross Reference | FR-1: Authentication and Account Management; FR-2: Organization Management
+
+Field | Details
+Use Case Name | Manage Departments
+Use Case ID | UC10
+Actors | HR/Admin
+Summary | HR/Admin creates, edits and deletes departments such as Production, Quality Assurance and Maintenance.
+Pre-conditions | 1. HR/Admin is logged in.
+Basic Flow | 1. HR/Admin opens Departments. / 2. HR/Admin creates a department (FR-2.1). / 3. HR/Admin edits or deletes an existing department (FR-2.1). / 4. System saves the change and refreshes the list.
+Alternate Scenario | 1. Deletion cancelled: no changes made.
+Post-conditions | 1. Department list is updated and available for employee assignment.
+Exceptions | 1. Duplicate or empty department name.
+UC Cross Reference | FR-2: Organization Management
+
+Field | Details
+Use Case Name | Manage Plants & Shifts
+Use Case ID | UC11
+Actors | HR/Admin
+Summary | HR/Admin defines plants and shifts, assigns employees to them, and can register a wearable band by its unique identifier.
+Pre-conditions | 1. HR/Admin is logged in. / 2. Employees exist (UC09).
+Basic Flow | 1. HR/Admin opens Plants and Shifts. / 2. HR/Admin defines a plant (FR-2.3). / 3. HR/Admin defines shift types with name, start and end time (FR-2.3). / 4. HR/Admin assigns employees to shifts for specific dates (FR-2.3). / 5. HR/Admin may register a wearable band by entering its unique identifier (FR-2.4). / 6. System saves the plants, shifts, assignments and device.
+Alternate Scenario | 1. Edit cancelled: no changes made.
+Post-conditions | 1. Plants, shifts and assignments are stored for shift-level analytics. / 2. Registered device, if any, is stored.
+Exceptions | 1. Employee already assigned to that shift on that date. / 2. Device identifier already registered. / 3. Required field missing.
+UC Cross Reference | FR-2: Organization Management
+
+Field | Details
+Use Case Name | View Employee Status List
+Use Case ID | UC12
+Actors | HR/Admin
+Summary | HR/Admin sees all employees with current state, color-coded status and SpO2 alert badges.
+Pre-conditions | 1. HR/Admin is logged in. / 2. Classification data exists.
+Basic Flow | 1. HR/Admin opens the dashboard. / 2. System displays all employees with current state and color-coded status (FR-10.1). / 3. System shows each employee’s SpO2 value and an alert badge when below threshold (FR-6.4). / 4. HR/Admin may open an employee’s detail view (UC13).
+Alternate Scenario | 1. Employee has no recent data: “No data” is shown.
+Post-conditions | 1. HR/Admin has viewed all employees’ status.
+Exceptions | 1. Network error. / 2. Page does not load within 3 seconds (NFR-1.4).
+UC Cross Reference | FR-6: SpO2 Monitoring; FR-10: Web Dashboard Analytics
+
+Field | Details
+Use Case Name | View Employee Detail
+Use Case ID | UC13
+Actors | HR/Admin
+Summary | HR/Admin views an employee’s profile, state history, 24-hour graph and trends.
+Pre-conditions | 1. HR/Admin is logged in and has selected an employee (UC12).
+Basic Flow | 1. System retrieves the employee’s profile and history (FR-12.2). / 2. System displays profile, state history and the 24-hour graph (FR-10.6). / 3. System displays daily and weekly stress trends (FR-10.5).
+Alternate Scenario | 1. Employee has no history: empty state shown.
+Post-conditions | 1. HR/Admin has viewed the detail. Individual data is visible only to authorized HR/Admin users and the employee (NFR-6.1).
+Exceptions | 1. Network error.
+UC Cross Reference | FR-10: Web Dashboard Analytics; FR-12: Data Management
+
+Field | Details
+Use Case Name | View Well being Analytics
+Use Case ID | UC14
+Actors | HR/Admin
+Summary | HR/Admin views aggregated stress data by department or by shift, and can filter it by department, plant, shift and date range.
+Pre-conditions | 1. HR/Admin is logged in. / 2. Classification data exists.
+Basic Flow | 1. HR/Admin opens Analytics. / 2. In the department view, the system shows average stress per department using aggregated data (FR-10.2, NFR-6.2), highlights the highest-stress department (FR-10.3), shows comparison charts (FR-10.4) and daily and weekly trends (FR-10.5). / 3. In the shift view, the system shows the shift-versus-department heatmap for the week (FR-10.8) and the team average wellbeing trend for the past seven days (FR-10.9). / 4. HR/Admin applies filters by department, plant, shift and date range (FR-10.7). / 5. System retrieves the matching historical data (FR-12.2) and refreshes the view.
+Alternate Scenario | 1. Less than a week of data: available data is shown. / 2. Filters cleared: the full view is shown.
+Post-conditions | 1. HR/Admin has viewed the analytics for the selected view and filters.
+Exceptions | 1. No data available or no data matches the filters: empty state shown. / 2. Invalid date range.
+UC Cross Reference | FR-10: Web Dashboard Analytics; FR-12: Data Management
+
+Field | Details
+Use Case Name | View At-Risk Employees
+Use Case ID | UC15
+Actors | HR/Admin
+Summary | The system raises an alert when an employee stays Stressed for a configured duration, and HR/Admin sees these employees on the home screen.
+Pre-conditions | 1. HR/Admin is logged in.
+Basic Flow | 1. Backend generates an at-risk alert when an employee has remained Stressed for the configured duration (FR-9.1). / 2. System records the alert with type, employee, timestamp and status (FR-9.3). / 3. HR/Admin opens the dashboard home screen. / 4. System lists at-risk employees (FR-9.2). / 5. HR/Admin may acknowledge or dismiss an alert (UC16).
+Alternate Scenario | 1. No at-risk employees: empty list shown and monitoring continues.
+Post-conditions | 1. HR/Admin has seen currently at-risk employees.
+Exceptions | 1. Network error.
+UC Cross Reference | FR-9: Alerts and Early Warning
+
+Field | Details
+Use Case Name | Acknowledge / Dismiss Alert
+Use Case ID | UC16
+Actors | HR/Admin
+Summary | HR/Admin handles an open alert by acknowledging or dismissing it.
+Pre-conditions | 1. An open alert exists and HR/Admin is viewing it (UC15 or UC17).
+Basic Flow | 1. HR/Admin selects an alert. / 2. HR/Admin chooses Acknowledge or Dismiss (FR-9.4). / 3. System saves the new status with the handling HR/Admin (FR-9.3). / 4. Dashboard refreshes the alert list.
+Alternate Scenario | 1. Action cancelled: status unchanged.
+Post-conditions | 1. Alert status is Acknowledged or Dismissed.
+Exceptions | 1. Alert already handled: current status shown. / 2. Network error.
+UC Cross Reference | FR-9: Alerts and Early Warning
+
+Field | Details
+Use Case Name | Review Divergence Flags
+Use Case ID | UC17
+Actors | HR/Admin
+Summary | When the ML prediction and the employee’s self-reported stress level disagree, the case is flagged for HR review.
+Pre-conditions | 1. Employee has submitted a check-in (UC07). / 2. An ML classification exists for the same shift.
+Basic Flow | 1. System compares the ML prediction with the self-reported stress level and detects divergence (FR-8.5). / 2. System flags the case for HR review and records it as an alert (FR-8.5, FR-9.3). / 3. HR/Admin opens the flagged cases. / 4. System shows the ML prediction and self-report side by side (FR-10.10). / 5. HR/Admin acknowledges or dismisses the flag (UC16, FR-9.4).
+Alternate Scenario | 1. ML and self-report agree: no flag raised.
+Post-conditions | 1. Flagged case reviewed and status updated.
+Exceptions | 1. No check-in for the shift: no comparison made.
+UC Cross Reference | FR-8: Worker Self-Report Check-in; FR-9: Alerts and Early Warning; FR-10: Web Dashboard Analytics
+
+Field | Details
+Use Case Name | Export Weekly PDF Report
+Use Case ID | UC18
+Actors | HR/Admin
+Summary | HR/Admin exports a weekly wellbeing report as a PDF.
+Pre-conditions | 1. HR/Admin is logged in. / 2. Data exists for the week.
+Basic Flow | 1. HR/Admin selects Export Weekly Report. / 2. System retrieves the week’s data (FR-12.2). / 3. System generates the weekly wellbeing report as a PDF (FR-11.1). / 4. HR/Admin downloads the PDF.
+Alternate Scenario | 1. Export cancelled: no file produced.
+Post-conditions | 1. Weekly PDF produced.
+Exceptions | 1. No data for the week. / 2. PDF generation fails.
+UC Cross Reference | FR-11: Reporting; FR-12: Data Management

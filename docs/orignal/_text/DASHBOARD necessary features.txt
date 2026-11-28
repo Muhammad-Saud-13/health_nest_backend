@@ -1,0 +1,26 @@
+DASHBOARD necessary features
+2. What features your dashboard SHOULD have (realistic + strong)
+🧠 A. Employee Stress Overview (must-have)
+list of all employees
+current stress level (Low / Medium / High)
+color-coded status (green/yellow/red)
+👉 This is your base layer.
+📊 B. Department-wise analytics (VERY important for your idea)
+average stress per department
+highest stressed department
+comparison charts
+👉 This directly supports “decision making”.
+⚠️ C. Alert System (this is your “wow” feature)
+trigger alert if:
+stress stays high for X minutes/hours
+show:
+“At-risk employees”
+👉 This is where your “prevent accidents” idea fits.
+📈 D. Trend Analysis (simple but powerful)
+stress over time per employee
+daily/weekly patterns
+👉 This makes your system look intelligent even without fancy AI.
+👤 E. Employee Detail View
+individual profile
+stress history
+last 24h graph

@@ -1,0 +1,162 @@
+Requirements HealthNest
+Functional Requirements  
+FR-1: Authentication and Account Management
+FR-2: Organization Management (Web Dashboard)
+FR-3: Wearable Connectivity (Mobile App)
+FR-4: Data Acquisition and Transmission
+FR-5: Feature Extraction and Stress Classification (Backend)
+FR-6: SpO2 Monitoring
+FR-7: Employee Mobile App Features
+FR-8: Worker Self-Report Check-in
+FR-9: Alerts and Early Warning
+FR-10: Web Dashboard Analytics
+FR-11: Reporting
+FR-12: Data Management
+Non-Functional Requirements
+Performance
+Reliability and Availability
+ML Accuracy
+Usability
+Security
+Privacy
+Compatibility and Portability
+Scalability
+Maintainability
+
+ID | Requirement | Pri
+FR-1.1 | The system shall authenticate users via email address and password. | M
+FR-1.2 | The system shall provide two user roles: HR/Admin and Employee. | M
+FR-1.3 | The system shall restrict access to features and data according to the user's role. | M
+FR-1.4 | The system shall allow an HR/Admin to create employee accounts by entering Employee ID, name, department, designation and login credentials. | M
+FR-1.5 | The system shall allow an HR/Admin to edit, deactivate and delete employee accounts. | M
+FR-1.6 | The system shall allow users to log out and shall end the session on logout. | M
+
+ID | Requirement | Pri
+FR-2.1 | The system shall allow an HR/Admin to create, edit and delete departments (e.g. Production, Quality Assurance, Maintenance, Operations, Administration). | M
+FR-2.2 | The system shall allow an HR/Admin to assign each employee to a department during registration. | M
+FR-2.3 | The system shall allow an HR/Admin to define plants and shifts and assign employees to them. | S
+FR-2.4 | The system shall allow an HR/Admin to register a wearable device by its unique identifier. | S
+
+ID | Requirement | Pri
+FR-3.1 | The system shall request the Bluetooth and location permissions required for BLE scanning before initiating a scan. | M
+FR-3.2 | The system shall scan for wearable devices using the device's advertised Service UUID. | M
+FR-3.3 | The system shall allow an employee to select and connect to the wearable device from the scan results. | M
+FR-3.4 | The system shall receive sensor data from the wearable through a BLE notification characteristic. | M
+FR-3.5 | The system shall receive raw PPG samples, 3-axis accelerometer, skin temperature, and SpO2 values from the wearable. | M
+FR-3.6 | The system shall display the connection status as Connected, Reconnecting or Disconnected. | M
+FR-3.7 | The system shall automatically attempt to reconnect to the wearable when the connection is lost. | M
+FR-3.8 | The system shall maintain the wearable connection while the app is running in the background. | M
+FR-3.9 | The system shall notify the employee when the wearable cannot be found or the connection fails. | M
+
+ID | Requirement | Pri
+FR-4.1 | The system shall parse the raw BLE byte data into numeric sensor values. | M
+FR-4.2 | The system shall associate received sensor data with the employee currently logged in to the mobile app. | M
+FR-4.3 | The system shall transmit the sensor data from the mobile app to the backend server. | M
+FR-4.4 | The system shall store sensor data locally on the mobile device when the internet connection is unavailable. | S
+FR-4.5 | The system shall synchronize locally stored data to the backend when the connection is restored. | S
+FR-4.6 | The system shall buffer 60 seconds of sensor data per employee on the backend for feature extraction. | M
+
+ID | Requirement | Pri
+FR-5.1 | The system shall detect heartbeat peaks in the PPG signal to derive beat-to-beat (RR) intervals. | M
+FR-5.2 | The system shall calculate Mean Heart Rate (HR_mean) and Heart Rate Variability (RMSSD) from each 60-second window. | M
+FR-5.3 | The system shall calculate the Signal Magnitude Area (SMA) from the accelerometer data of each window. | M
+FR-5.4 | The system shall calculate mean skin temperature (TEMP_mean) and its deviation from the employee's baseline (TEMP_delta). | M
+FR-5.5 | The system shall capture the employee's baseline skin temperature during the first five minutes of each shift. | M
+FR-5.6 | The system shall classify each window as Calm or Stressed using the trained Random Forest model. | M
+FR-5.7 | The system shall store each classification result with its timestamp and employee identifier. | M
+FR-5.8 | The system shall use a model trained on the WESAD wrist-device dataset. | M
+
+ID | Requirement | Pri
+FR-6.1 | The system shall evaluate each received SpO2 value independently of the ML model. | S
+FR-6.2 | The system shall generate a critical alert when an employee's SpO2 value falls below 95%. | S
+FR-6.3 | The system shall display the live SpO2 value on the employee's mobile app. | S
+FR-6.4 | The system shall display the SpO2 value and an alert badge per employee on the web dashboard. | S
+
+ID | Requirement | Pri
+FR-7.1 | The system shall display the employee's current state (Calm or Stressed) using colour-coded labels and icons. | M
+FR-7.2 | The system shall display the employee’s most recent heart rate, updated at least once per classification window. | M
+FR-7.3 | The system shall show an on-screen elevated-stress notice when the employee opens the app and the Stressed probability exceeds a configurable threshold (default 85%), without vibration or push notifications. | M
+FR-7.4 | The system shall show wellbeing suggestions (e.g. breathing and short-break tips) from the elevated-stress notice. | M
+FR-7.5 | The system shall display a notice stating that the system is a wellness tool and does not provide medical diagnosis. | M
+FR-7.6 | The system shall display the employee's own state history for the last 24 hours. | S
+
+ID | Requirement | Pri
+FR-8.1 | The system shall present a check-in screen to the employee once per shift. | S
+FR-8.2 | The system shall allow the employee to start a check-in on demand. | S
+FR-8.3 | The system shall collect three tap-based answers: overall feeling (Fine/Tired/Unwell), pain or discomfort (No/Mild/Severe) and stress level (Low/Medium/High). | S
+FR-8.4 | The system shall store each check-in response with the employee identifier and timestamp. | S
+FR-8.5 | The system shall flag a case for HR review when the ML prediction and the self-reported stress level diverge. | S
+
+ID | Requirement | Pri
+FR-9.1 | The system shall generate an at-risk alert when an employee remains in the Stressed state for a configurable duration. | M
+FR-9.2 | The system shall display a list of at-risk employees on the dashboard home screen. | M
+FR-9.3 | The system shall record each alert with its type, employee, timestamp and status. | M
+FR-9.4 | The system shall allow an HR/Admin to acknowledge or dismiss an alert. | S
+
+ID | Requirement | Pri
+FR-10.1 | The system shall display a list of all employees with their current state and colour-coded status. | M
+FR-10.2 | The system shall display average stress levels per department. | M
+FR-10.3 | The system shall identify and highlight the department with the highest stress level. | M
+FR-10.4 | The system shall provide comparison charts across departments. | M
+FR-10.5 | The system shall display stress trends over time (daily and weekly) per employee and per department. | M
+FR-10.6 | The system shall provide an employee detail view showing profile information, state history and a 24-hour graph. | M
+FR-10.7 | The system shall allow filtering of analytics by department, plant, shift and date range. | S
+FR-10.8 | The system shall display a shift-versus-department heatmap of average stress for the week. | S
+FR-10.9 | The system shall display the team average wellbeing trend for the past seven days. | S
+FR-10.10 | The system shall display the ML prediction and the self-report side by side per employee. | S
+
+ID | Requirement | Pri
+FR-11.1 | The system shall allow an HR/Admin to export a weekly wellbeing report as a PDF. | S
+FR-11.2 | The system shall include an employee state summary table, the shift heatmap and the trend graph in the exported report. | S
+
+ID | Requirement | Pri
+FR-12.1 | The system shall store user, organization, sensor, classification, alert and check-in data in a PostgreSQL database. | M
+FR-12.2 | The system shall allow authorised users to retrieve historical data by employee, department and date range. | M
+
+ID | Requirement
+NFR-1.1 | The system shall return a classification result within 5 seconds of receiving a complete 60-second data window.
+NFR-1.2 | The mobile app shall display the elevated-stress notice within 5 seconds of it being generated.
+NFR-1.3 | The system shall respond to 95% of API requests within 2 seconds under normal load.
+NFR-1.4 | The web dashboard shall load each page within 3 seconds on a standard broadband connection.
+
+ID | Requirement
+NFR-2.1 | The mobile app shall retry a lost BLE connection at 5-second intervals without requiring user action.
+NFR-2.2 | The mobile app shall retain locally stored data for at least one 8-hour shift when offline, with no loss on later synchronization.
+NFR-2.3 | The backend shall remain available at least 95% of the time during testing and demonstration.
+NFR-2.4 | The system shall not crash when the wearable sends malformed or incomplete data; it shall discard the invalid packet and continue.
+
+ID | Requirement
+NFR-3.1 | The classification model shall achieve at least 75% accuracy (or an equivalent F1 score) under Leave-One-Subject-Out evaluation on the WESAD dataset.
+NFR-3.2 | The system shall extract the same features in live prediction as those used in model training.
+
+ID | Requirement
+NFR-4.1 | The mobile app shall use plain language and large icons suitable for users with low digital literacy.
+NFR-4.2 | The mobile app shall present the employee's current state within two taps of launch.
+NFR-4.3 | The self-report check-in shall be completable in under one minute without typing.
+NFR-4.4 | The system shall use colour together with text or icons to convey state, so meaning does not depend on colour alone.
+
+ID | Requirement
+NFR-5.1 | The system shall transmit all data between the app, dashboard and backend over HTTPS/TLS.
+NFR-5.2 | The system shall store passwords only in hashed form.
+NFR-5.3 | The system shall enforce role-based access control on every API endpoint.
+NFR-5.4 | The system shall expire user sessions after a period of inactivity.
+NFR-5.5 | The system shall protect against common web vulnerabilities such as SQL injection through parameterized queries and input validation.
+
+ID | Requirement
+NFR-6.1 | The system shall make an employee's individual data accessible only to that employee and to authorised HR/Admin users.
+NFR-6.2 | The system shall use aggregated data for department- and shift-level analytics.
+NFR-6.3 | The system shall not present its output as a medical diagnosis.
+
+ID | Requirement
+NFR-7.1 | The mobile app shall run on Android 8.0 or higher and shall support iOS as a secondary platform.
+NFR-7.2 | The web dashboard shall run on the latest versions of Chrome, Edge and Firefox.
+NFR-7.3 | The wearable shall communicate using Bluetooth Low Energy only.
+NFR-7.4 | The wearable shall send sensor data as BLE notifications rather than polled reads.
+
+ID | Requirement
+NFR-8.1 | The system shall support at least 50 employees streaming data concurrently within a single organization.
+
+ID | Requirement
+NFR-9.1 | The system shall separate the BLE connection logic from the user interface in the mobile app.
+NFR-9.2 | The backend shall expose a documented REST API.
+NFR-9.3 | The source code shall be maintained under version control (GitHub).

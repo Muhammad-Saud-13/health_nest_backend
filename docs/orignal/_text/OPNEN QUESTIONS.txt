@@ -1,0 +1,122 @@
+OPNEN QUESTIONS
+HealthNest – Open Design Questions and Current Decisions
+Q1. Why build this system when smartwatches already provide stress monitoring?
+Answer
+Commercial smartwatches provide stress information primarily to individual users through proprietary algorithms. HealthNest extends this concept by creating an organizational decision support system that allows HR and managers to monitor workforce wellness trends, identify high-risk groups, and make informed decisions to improve employee well-being and workplace safety.
+The focus of the project is not only stress detection but also stress analytics and decision support at the organizational level.
+---
+Q2. Is HealthNest a smartwatch replacement?
+Answer
+No.
+HealthNest is a wellness monitoring and decision support platform. The wearable device serves as a data collection source, while the core value lies in data processing, stress classification, analytics, alerts, and management insights.
+---
+Q3. How are employees registered in the system?
+Answer
+An HR/Admin user creates employee accounts through the web dashboard.
+The following information may be stored:
+- Employee ID
+- Name
+- Department
+- Designation
+- Login Credentials
+Employees use these credentials to access the mobile application.
+---
+Q4. How are departments managed?
+Current Decision
+Departments will be managed through the HR dashboard.
+Possible departments:
+- Production
+- Quality Assurance
+- Maintenance
+- Operations
+- Administration
+Employees are assigned to departments during registration.
+The dashboard will provide department-wise stress analytics.
+---
+Q5. Is HealthNest designed for one company or multiple companies?
+Current Decision
+Initial implementation targets a single organization.
+Reason:
+- Simpler architecture
+- Easier development
+- Sufficient for FYP requirements
+Future work may introduce multi-company SaaS support.
+---
+Q6. How will wearable devices be associated with employees?
+Answer
+Each wearable device will have a unique device identifier.
+In a real deployment:
+- Each employee would receive their own wearable device.
+- Device ownership would be mapped in the system.
+For the FYP demonstration:
+- A single wearable device may be reused.
+- Data ownership is determined by the employee currently logged into the mobile application.
+---
+Q7. What happens if multiple employees accidentally connect to the wrong device?
+Answer
+In future production deployments, each device can be uniquely identified using:
+- Device Name
+- BLE Identifier
+- MAC Address
+- Device UUID
+The system can restrict employees to only their assigned devices.
+This functionality is considered future enhancement and is not required for the prototype.
+---
+Q8. How does data flow through the system?
+Answer
+Wearable Device
+↓
+Mobile Application (BLE)
+↓
+Backend Server
+↓
+Stress Classification Model
+↓
+Database Storage
+↓
+HR Dashboard & Alerts
+---
+Q9. What is the primary contribution of the project?
+Answer
+HealthNest provides:
+- Employee wellness monitoring
+- Stress classification
+- Department-level analytics
+- Stress trend analysis
+- Early warning alerts
+- Decision support for HR and management
+---
+Q10. What features are considered core features?
+Core Features
+- BLE communication with wearable device
+- Employee authentication
+- Data transmission to server
+- Stress classification model
+- Employee stress dashboard
+- Department-wise analytics
+- Stress alerts
+---
+Q11. What features are considered future work?
+Future Enhancements
+- Multi-company SaaS support
+- Advanced AI recommendations
+- Predictive accident-risk analysis
+- Personalized wellness recommendations
+- Device ownership enforcement
+- Real-time notification system
+- Mobile dashboard for managers
+---
+Q12. What is the biggest project risk?
+Current Risks
+- Hardware integration with BLE
+- Data collection for model training
+- Team coordination
+- End-to-end system integration
+Mitigation
+Develop and test components incrementally:
+1. Wearable → Mobile App
+2. Mobile App → Backend
+3. Backend → Database
+4. ML Model Integration
+5. Dashboard Integration
+6. Full System Testing

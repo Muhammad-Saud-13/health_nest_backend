@@ -1,0 +1,131 @@
+Test Cases Design
+This section presents the test cases of HealthNest, grouped by functional requirement module. Each test case lists its scenario, pre-conditions, input, expected output and status.
+TC01:Authentication and Account Management
+Table 4.1. TC01: Authentication and Account Management
+TC02: Organization Management
+Table 4.2. TC02: Organization Management
+TC03: Wearable Connectivity
+Table 4.3. TC03: Wearable Connectivity
+TC04: Data Acquisition and Transmission
+Table 4.4. TC04: Data Acquisition and Transmission
+TC05: Feature Extraction and Stress Classification
+Table 4.5. TC05: Feature Extraction and Stress Classification
+TC06: SpO2 Monitoring
+Table 4.6. TC06: SpO2 Monitoring
+TC07: Employee Mobile App Features
+Table 4.7. Test cases for FR-7: Employee Mobile App Features
+TC08: Worker Self-Report Check-in
+Table 4.8. Test cases for FR-8: Worker Self-Report Check-in
+TC09: Alerts and Early Warning
+Table 4.9. Test cases for FR-9: Alerts and Early Warning
+TC10: Web Dashboard Analytics
+Table 4.10. Test cases for FR-10: Web Dashboard Analytics
+TC11: Reporting
+Table 4.11. Test cases for FR-11: Reporting
+TC12: Data Management
+Table 4.12. Test cases for FR-12: Data Management
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC01-01 | Employee logs in with valid credentials | Active employee account exists | Valid email and password in the mobile app | User is authenticated and the employee home screen opens | -
+TC01-02 | HR/Admin logs in with valid credentials | Active HR/Admin account exists | Valid email and password on the web dashboard | User is authenticated and the HR/Admin dashboard opens | -
+TC01-03 | Login with wrong password | Active account exists | Valid email, incorrect password | Login is rejected, an error message is shown and no session is created | -
+TC01-04 | Login with a deactivated account | Account has been deactivated by HR/Admin | Valid email and password of the deactivated account | Login is denied | -
+TC01-05 | Role-based access restriction | Employee is logged in | Employee tries to open an HR/Admin page or call an HR/Admin API endpoint | Access is denied (403 Forbidden) | -
+TC01-06 | User logs out | User is logged in | Select Logout | Session ends and the login screen is shown; protected pages are no longer accessible | -
+TC01-07 | HR/Admin creates an employee account | HR/Admin is logged in | Employee ID, name, department, designation, login credentials | Account is saved, the password is stored hashed and the employee appears in the list | -
+TC01-08 | Duplicate email on account creation | HR/Admin is logged in; an account with the email exists | Create an employee with an existing email | Validation error is shown and no account is created | -
+TC01-09 | HR/Admin edits, deactivates and deletes an account | HR/Admin is logged in; employee account exists | Edit details, then deactivate, then delete the account | Each change is saved and the list is refreshed; the deactivated employee cannot log in | 
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC02-01 | Create a department | HR/Admin is logged in | Department name, e.g. Production | Department is saved and appears in the department list | -
+TC02-02 | Edit and delete a department | Department exists | Rename the department, then delete it | Changes are saved and the list is refreshed | -
+TC02-03 | Duplicate or empty department name | HR/Admin is logged in; department exists | Create a department with an existing name, then with an empty name | Validation error is shown and nothing is saved | -
+TC02-04 | Assign department during employee registration | Departments exist | Create an employee and select a department | Employee is saved with the selected department | -
+TC02-05 | Define a plant and shift types | HR/Admin is logged in | Plant name; shift name, start time and end time | Plant and shift types are saved | -
+TC02-06 | Assign an employee to a shift | Employee and shift type exist | Select employee, shift type and date | Shift assignment is saved for that date | -
+TC02-07 | Duplicate shift assignment | Employee already assigned to the shift on that date | Assign the same employee to the same shift and date | Assignment is rejected with an error message | -
+TC02-08 | Register a wearable device | HR/Admin is logged in | Unique device identifier and label | Device is saved in the system | -
+TC02-09 | Register an already registered device | Device identifier exists | Register the same identifier again | Error is shown and no duplicate is saved | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC03-01 | Permissions requested before scan | Employee logged in; permissions not yet granted | Select Connect to band | App requests Bluetooth and location permissions before scanning | -
+TC03-02 | Permissions denied | Employee logged in | Deny the permission request | Scan does not start and the employee is informed why permissions are needed | -
+TC03-03 | Scan by Service UUID | Permissions granted; band is on; other BLE devices nearby | Start scan | Only devices advertising the band’s Service UUID are listed | -
+TC03-04 | Select and connect to the band | Band appears in scan results | Select the band | App connects to the band and subscribes to its notification characteristics | -
+TC03-05 | Receive sensor data through notifications | App connected to the band | Band streams data | Packets arrive as BLE notifications (no polling) | -
+TC03-06 | Receive all sensor values | App connected; band worn | Band streams data | App receives raw PPG, 3-axis accelerometer, skin temperature and SpO2 values | -
+TC03-07 | Connection status display | App connected | Connect, move out of range, return | Status shows Connected, then Reconnecting, then Disconnected or Connected as appropriate | -
+TC03-08 | Automatic reconnection | App was connected; connection is lost | Band goes out of range, then returns | App retries every 5 seconds without user action and reconnects | -
+TC03-09 | Connection maintained in background | App connected | Send the app to the background for several minutes | Connection and data streaming continue | -
+TC03-10 | Band not found or connection fails | Permissions granted; band is off | Start scan | Employee is notified that the band cannot be found or the connection failed | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC04-01 | Parse raw BLE bytes | App connected to the band | Raw PPG, motion and status packets | Bytes are converted into numeric sensor values (PPG, acceleration, skin temperature, SpO2) | -
+TC04-02 | Data tied to the logged-in employee | Employee is logged in and connected | Sensor data streams | Data sent to the backend carries the logged-in employee’s identifier | -
+TC04-03 | Transmit data to the backend | Internet available; app connected | Sensor data streams | Backend receives the data | -
+TC04-04 | Offline storage | App connected; internet turned off | Sensor data streams | Data is stored locally on the phone | -
+TC04-05 | Sync after reconnect | Data stored locally | Turn the internet back on | Stored data is sent to the backend with no loss | -
+TC04-06 | 60-second buffering | Backend receiving data | Stream data for 60 seconds | Backend holds the data per employee and completes one window for feature extraction | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC05-01 | Peak detection and RR intervals | A 60-second PPG window is available | PPG window | Heartbeat peaks are detected and RR intervals are derived | -
+TC05-02 | HR and RMSSD calculation | RR intervals are available | Known RR interval list | HR_mean and RMSSD match the expected values | -
+TC05-03 | SMA calculation | A 60-second accelerometer window is available | Known acceleration samples | SMA matches the expected value | -
+TC05-04 | Baseline temperature capture | New shift started | Skin temperature for the first five minutes | Baseline is stored for the shift and TEMP_delta is computed against it | -
+TC05-05 | Classify a window | Trained model is loaded; features are available | Feature vector of a complete window | Window is labelled Calm or Stressed with a probability | -
+TC05-06 | Store the classification | Window has been classified | Classification result | Result is saved with timestamp and employee identifier | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC06-01 | SpO2 below threshold | Employee connected | SpO2 value of 93% | Critical alert is generated and recorded | -
+TC06-02 | SpO2 at normal level | Employee connected | SpO2 value of 97% | No alert is generated | -
+TC06-03 | SpO2 independent of the ML model | Employee connected | Low SpO2 while the state is Calm | SpO2 alert is still raised and the ML state is unchanged | -
+TC06-04 | Live SpO2 on the mobile app | App connected; band worn | Band streams SpO2 | Current SpO2 value is shown on the app | -
+TC06-05 | SpO2 and alert badge on the dashboard | Employee has a low SpO2 alert | HR/Admin opens the dashboard | Employee’s SpO2 value and an alert badge are shown | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC07-01 | Current state display | Employee connected; a window has been classified | Open the home screen | State (Calm or Stressed) is shown with a color-coded label and icon | -
+TC07-02 | Most recent heart rate | Employee connected | Open the home screen | Latest heart rate is shown and updated at least once per classification window | -
+TC07-03 | Stress notice above threshold | Stressed probability is above 85% | Open the app | On-screen elevated-stress notice is shown, with no vibration or push notification | -
+TC07-04 | No notice at or below threshold | Stressed probability is at or below 85% | Open the app | No notice is shown; only the current state is displayed | -
+TC07-05 | View wellbeing suggestions | Elevated-stress notice is displayed | Select the suggestions option | Wellbeing suggestions (breathing and short-break tips) are shown and nothing is saved | -
+TC07-06 | Wellness-tool disclaimer | Employee is logged in | Open the home screen | Notice states the system is a wellness tool and not a medical diagnosis | -
+TC07-07 | 24-hour state history | Employee has results from the last 24 hours | Select State history | Only the employee’s own states for the last 24 hours are shown | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC08-01 | Check-in shown once per shift | Employee starts a shift | Open the app | Check-in screen is presented once for that shift | -
+TC08-02 | On-demand check-in | Employee is logged in | Start a check-in manually | Check-in screen opens | -
+TC08-03 | Complete and submit check-in | Check-in screen is open | Select Fine/Tired/Unwell, No/Mild/Severe, Low/Medium/High, then submit | Response is accepted and the app confirms submission, without any typing | -
+TC08-04 | Unanswered question | Check-in screen is open | Submit with one question unanswered | App asks the employee to answer before submitting | -
+TC08-05 | Store the response | Check-in submitted | Submit a completed check-in | Response is stored with employee identifier and timestamp | -
+TC08-06 | Divergence flag | Check-in submitted and ML classification exists for the shift | ML state Stressed with self-report Low (or ML Calm with self-report High) | Case is flagged for HR review | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC09-01 | Sustained stress alert | Employee is being classified | Stressed state for the configured duration | At-risk alert is generated | -
+TC09-02 | No alert for short stress | Employee is being classified | Stressed state for less than the configured duration | No at-risk alert is generated | -
+TC09-03 | At-risk list on dashboard | At-risk alert exists | HR/Admin opens the dashboard home | Employee appears in the at-risk list | -
+TC09-04 | Alert record | Alert has been generated | Check the stored alert | Alert is stored with type, employee, timestamp and status | -
+TC09-05 | Acknowledge an alert | Open alert exists | HR/Admin selects Acknowledge | Status changes to Acknowledged and the list is refreshed | -
+TC09-06 | Dismiss an alert | Open alert exists | HR/Admin selects Dismiss | Status changes to Dismissed and the list is refreshed | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC10-01 | Employee status list | HR/Admin logged in; classification data exists | Open the dashboard | All employees are listed with current state and color-coded status | -
+TC10-02 | Department average stress | Data exists for several departments | Open department analytics | Average stress per department is shown using aggregated data | -
+TC10-03 | Highest-stress department | Data exists for several departments | Open department analytics | Department with the highest stress is highlighted | -
+TC10-04 | Department comparison charts | Data exists for several departments | Open department analytics | Comparison charts across departments are displayed | -
+TC10-05 | Daily and weekly trends | Several days of data exist | Open an employee or department trend view | Daily and weekly stress trends are displayed | -
+TC10-06 | Employee detail view | Employee has history | Select an employee from the list | Profile information, state history and 24-hour graph are shown | -
+TC10-07 | Filter analytics | Data exists across departments, plants and shifts | Select department, plant, shift and date range | Analytics refresh to show only the matching data | -
+TC10-08 | Filter with no matching data | Analytics screen is open | Select a filter that matches nothing | Empty state is shown | -
+TC10-09 | Shift heatmap | A week of data exists | Open shift analytics | Shift-versus-department heatmap of average stress for the week is displayed | -
+TC10-10 | Weekly wellbeing trend | A week of data exists | Open shift analytics | Team average wellbeing trend for the past seven days is displayed | -
+TC10-11 | ML vs self-report side by side | Employee has a classification and a check-in | Open the employee’s comparison view | ML prediction and self-report are shown side by side | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC11-01 | Export weekly PDF report | HR/Admin logged in; data exists for the week | Select Export Weekly Report | A weekly wellbeing report PDF is generated and downloaded | -
+TC11-02 | Export with no data | HR/Admin logged in; no data for the week | Select Export Weekly Report | HR/Admin is notified and no PDF is generated | -
+
+Test Case ID | Test Scenario | Pre-Conditions | Input | Expected Output | Status
+TC12-01 | Data stored in PostgreSQL | System has been used | Check the database tables | User, organization, classification, alert and check-in records are stored in PostgreSQL | -
+TC12-02 | Retrieve history by employee | Historical data exists | Request history for one employee | Only that employee’s records are returned | -
+TC12-03 | Retrieve history by department and date range | Historical data exists | Request data for a department and date range | Only the matching records are returned | -
+TC12-04 | Unauthorized retrieval | Employee is logged in | Employee requests another employee’s history | Access is denied | -
