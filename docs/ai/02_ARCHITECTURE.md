@@ -71,6 +71,9 @@ The database model layer describes persistence; schemas describe the external
 API contract; services contain reusable business rules; and routers coordinate
 HTTP concerns only. A router must not contain feature extraction, alert
 decision logic, direct multi-step persistence workflows, or model inference.
+The pure signal-conditioning and feature functions live in
+`app/ml/features.py`; database access and operational logging remain in
+services.
 
 **Source:** requested backend structure and layering rule; `APP_CONTRACT_NOTES.md`,
 sections 2, 5, 6, 8, and 11.
@@ -81,6 +84,11 @@ sections 2, 5, 6, 8, and 11.
   a long-term mobile-facing table.
 - Extracted feature windows and classification records are persisted so latest
   and 24-hour history reads do not rerun inference.
+- The window-processing service returns complete windows with a transient
+  `FeatureVector` for synchronous classifier processing. Pending calibration
+  returns no vector; extraction failures remain on the processing-window
+  record. T-13 persists successful features with the classification rather than
+  duplicating them in `processing_windows`.
 - SpO2 readings remain independently queryable and independently alertable.
 - Alert creation is a service concern triggered after classification or SpO2
   evaluation; clients do not create alerts.

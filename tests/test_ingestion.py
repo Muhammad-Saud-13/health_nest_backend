@@ -18,6 +18,7 @@ from app.services.ingestion import (
     ingest_session_batch,
     validate_sensor_batch,
 )
+from tests.settings_helpers import build_test_settings
 
 NOW = datetime(2026, 11, 26, 4, 1, tzinfo=UTC)
 SENSOR_PACKET = {
@@ -33,8 +34,7 @@ SENSOR_PACKET = {
 
 
 def _settings() -> Settings:
-    return Settings(
-        database_url="postgresql://user:password@localhost/healthnest",
+    return build_test_settings(
         organization_timezone="Asia/Karachi",
         max_sensor_packets_per_batch=50,
         sensor_packet_retention_hours=48,

@@ -4,16 +4,16 @@ from app.core.config import Settings
 
 
 def test_settings_normalizes_postgresql_url() -> None:
-    settings = Settings(database_url="postgresql://user:password@localhost/db")
+    settings = Settings(database_url="postgresql://test:test@localhost/test")
 
     assert settings.sqlalchemy_database_url == (
-        "postgresql+psycopg://user:password@localhost/db"
+        "postgresql+psycopg://test:test@localhost/test"
     )
 
 
 def test_settings_preserves_explicit_psycopg_url() -> None:
     settings = Settings(
-        database_url="postgresql+psycopg://user:password@localhost/db"
+        database_url="postgresql+psycopg://test:test@localhost/test"
     )
 
     assert settings.sqlalchemy_database_url.startswith("postgresql+psycopg://")
@@ -27,7 +27,7 @@ def test_settings_reads_jwt_and_rate_limits_from_environment(
     monkeypatch.setenv("LOGIN_RATE_LIMIT_ATTEMPTS", "7")
     monkeypatch.setenv("LOGIN_RATE_LIMIT_WINDOW_SECONDS", "600")
 
-    settings = Settings(database_url="postgresql://user:password@localhost/db")
+    settings = Settings(database_url="postgresql://test:test@localhost/test")
 
     assert settings.jwt_access_token_expire_minutes == 360
     assert settings.manual_session_duration_hours == 10
@@ -41,7 +41,7 @@ def test_settings_reads_seed_passwords_as_secrets_from_environment(
     monkeypatch.setenv("SEED_HR_PASSWORD", "hr-demo-password")
     monkeypatch.setenv("SEED_EMPLOYEE_PASSWORD", "employee-demo-password")
 
-    settings = Settings(database_url="postgresql://user:password@localhost/db")
+    settings = Settings(database_url="postgresql://test:test@localhost/test")
 
     assert settings.seed_hr_password is not None
     assert settings.seed_hr_password.get_secret_value() == "hr-demo-password"

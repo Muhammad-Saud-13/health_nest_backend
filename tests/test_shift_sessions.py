@@ -21,6 +21,7 @@ from app.services.shift_sessions import (
     shift_interval,
     start_manual_shift_session,
 )
+from tests.settings_helpers import build_test_settings
 
 
 def test_overnight_shift_interval_uses_local_shift_date() -> None:
@@ -103,8 +104,7 @@ async def _employee_with_shift(
 
 
 def _settings() -> Settings:
-    return Settings(
-        database_url="postgresql://user:password@localhost/healthnest",
+    return build_test_settings(
         organization_timezone="Asia/Karachi",
         manual_session_duration_hours=8,
     )

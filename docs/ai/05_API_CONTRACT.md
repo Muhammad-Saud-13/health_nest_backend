@@ -1,81 +1,60 @@
-# 05 — API Contract
+# 05 — Backend-owned API Contract
 
-This is the canonical app-facing contract for FYP-1 mobile integration:
-endpoint paths, request/response JSON, field meanings, status codes, stable
-errors, idempotency, and timing expectations belong here. The deployed
-hostname is environment-specific; clients append these `/api/v1/...` paths to
-their configured service base URL. `08_ERROR_HANDLING.md` contains backend
-implementation notes only.
+This is the single app-facing contract for the HealthNest backend. The backend
+implementation and its OpenAPI schema define the behavior; the app must adapt
+to changes recorded here. A path or example in a source note is not a callable
+API unless it is listed below as implemented.
 
-## Contract rules
+## Contract authority and versioning
 
-- REST over HTTPS/TLS with JSON bodies.
-- Timestamps are ISO 8601 UTC, for example
-  `2026-11-13T08:15:00.123Z`.
-- Authenticated user identity is derived from the JWT. A client-supplied
-  `user_id` is never trusted.
-- Employees may read and write only their own records and their own session.
-  Sensor data and self reports are accepted for `ACTIVE`, `CLOSED`, or
-  `AUTO_CLOSED` sessions within 24 hours after session closure. Late data is
-  classified and stored but must not create new
-  alerts for a closed session.
-- Enum strings are uppercase exactly as shown.
-- Lists are newest first unless an endpoint says otherwise.
-- Mobile polling reads must remain lightweight; the app polls approximately
-  every five seconds.
+- The default API prefix is `/api/v1`. The deployment hostname and TLS
+  configuration are environment-specific; the app supplies its configured
+  base URL and appends these paths.
+- Use HTTPS in deployed environments and JSON request/response bodies.
+- Timestamps are ISO 8601 values with a timezone. Send UTC, for example
+  `2026-11-13T08:15:00.123Z`. Responses use timezone-aware timestamps.
+- The backend derives the caller from the bearer token. Do not send a
+  `user_id` to choose whose data is read or written.
+- Do not branch on human-readable error messages. Switch on stable `code`
+  values and treat `details` as machine-readable context.
+- The source documents in `docs/orignal/` are read-only input. If they differ
+  from a route or schema below, this backend-owned contract and the running
+  backend take priority.
+- The Swagger UI and generated OpenAPI schema are available at the FastAPI
+  defaults `/docs` and `/openapi.json` unless deployment configuration changes
+  them. Use them to inspect the running version.
 
-## Versioning and health
+## Implemented endpoint inventory
 
-All routes in this document use the `/api/v1` path prefix. This is the path
-suffix after the deployment-specific hostname, not a complete base URL. For
-example, the login route is `POST /api/v1/auth/login`. `GET /api/v1/health` is
-an unauthenticated lightweight health check and returns `200` with
-`{"status":"ok"}`.
+| Method | Path | Auth | Success response |
+|---|---|---|---|
+| `GET` | `/api/v1/health` | No | `200` `{"status":"ok"}` |
+| `POST` | `/api/v1/auth/login` | No | `200` `TokenResponse` |
+| `GET` | `/api/v1/auth/me` | Bearer | `200` `UserResponse` |
+| `POST` | `/api/v1/auth/logout` | Bearer | `204`, no body |
+| `POST` | `/api/v1/auth/forgot-password` | No | `200` generic message |
+| `GET` | `/api/v1/me/shift-sessions/active` | Bearer | `200` `ShiftSessionResponse` or `null` |
+| `POST` | `/api/v1/me/shift-sessions` | Bearer | `201` `ShiftSessionResponse` |
+| `POST` | `/api/v1/me/shift-sessions/{session_id}/end` | Bearer | `200` `ShiftSessionResponse` |
+| `GET` | `/api/v1/me/shift-types` | Bearer | `200` list of `ShiftTypeResponse` |
+| `POST` | `/api/v1/me/sensor-data` | Bearer | `200` `BootstrapSensorBatchResponse` |
+| `POST` | `/api/v1/me/shift-sessions/{session_id}/sensor-data` | Bearer | `200` `SensorBatchResponse` |
 
-## Authentication
-
-All protected endpoints require:
+Protected routes use:
 
 ```text
-Authorization: Bearer <JWT>
+Authorization: Bearer <access_token>
 ```
 
-JWTs are issued by this backend, not by Supabase. Invalid, expired, revoked, or
-inactive-user tokens return `401`. Passwords are hashed and never returned.
-Forgot-password responses are generic and must not reveal whether an email
-exists. Logout invalidates the token according to the token-version/revocation
-decision recorded in `06_DECISIONS.md`.
+Current protected mobile routes act on the authenticated caller. The API
+issues `HR` and `EMPLOYEE` roles, but no current route in this inventory
+requires a particular role. There is no user-registration endpoint.
 
-FYP-1 employee mobile authentication uses one JWT with an absolute expiry,
-defaulting to eight hours (`JWT_ACCESS_TOKEN_EXPIRE_MINUTES=480`); no refresh
-token or separate inactivity timeout is used. The expiry can be configured
-through the environment.
+## Authentication schemas and behavior
 
-Implementation security settings: passwords are stored using Argon2id.
-Bearer JWTs use HS256 and carry the user ID (`sub`), role, token version,
-issued-at time, and expiry. Set `JWT_SECRET_KEY` to a secret of at least 32
-characters; there is no committed or implicit signing-key fallback.
+### `POST /api/v1/auth/login`
 
-Login distinguishes invalid email/password (`401 AUTH_INVALID_CREDENTIALS`)
-from an inactive account when the supplied password is correct
-(`401 AUTH_ACCOUNT_INACTIVE`). The in-memory login limiter allows five failed
-attempts per email/client-IP pair in 15 minutes; it is process-local and is not
-suitable for a multi-worker deployment. Configure its threshold and window
-with `LOGIN_RATE_LIMIT_ATTEMPTS` and `LOGIN_RATE_LIMIT_WINDOW_SECONDS`.
-FYP-2 may add access/refresh tokens for HR/safety-officer users while retaining
-the eight-hour employee token.
-
-## Part A — Mobile API
-
-These operations are **DEFINED** by the existing app contract. Paths below use
-the backend's `/api/v1` prefix; any change must be recorded in
-`06_DECISIONS.md` and flagged for the app.
-
-### Auth operations
-
-#### `POST /api/v1/auth/login` — DEFINED — FYP-1
-
-Request:
+Request body (`LoginRequest`):
 
 ```json
 {
@@ -84,7 +63,9 @@ Request:
 }
 ```
 
-Response body:
+`email` must be a valid email address and `password` must be non-empty.
+
+Success (`200`, `TokenResponse`):
 
 ```json
 {
@@ -94,7 +75,7 @@ Response body:
   "user": {
     "id": 1,
     "employee_code": "EMP-1042",
-    "name": "Muhammad Saud",
+    "name": "Example Employee",
     "email": "worker@healthnest.com",
     "role": "EMPLOYEE",
     "department_id": 101,
@@ -105,123 +86,152 @@ Response body:
 }
 ```
 
-Success status: `200 OK`. The response fields shown above are the backend
-contract: clients must read `access_token`, `token_type`, `expires_at`, and
-`user`.
+`expires_at` is an absolute expiry. `token_type` is always `bearer`. The
+default token lifetime is eight hours and can be changed by backend
+configuration. There is no refresh-token endpoint.
 
-#### `GET /api/v1/auth/me` — DEFINED — FYP-1
+Relevant failures:
 
-Request: no body; bearer token required.
+- `401 AUTH_INVALID_CREDENTIALS`: email or password did not authenticate.
+- `401 AUTH_ACCOUNT_INACTIVE`: the correct password was supplied for an
+  inactive account.
+- `429 RATE_LIMITED`: login is temporarily rate-limited. Respect the
+  `Retry-After` header. The default limiter is five failures in 15 minutes per
+  email/client-IP pair and is process-local.
+- `422 VALIDATION_ERROR`: request fields do not validate.
 
-Response body:
+The app must store the returned token securely and send it as a bearer token
+for protected routes. Passwords are never returned.
 
-```json
-{
-  "id": 1,
-  "employee_code": "EMP-1042",
-  "name": "Muhammad Saud",
-  "email": "worker@healthnest.com",
-  "role": "EMPLOYEE",
-  "department_id": 101,
-  "plant_id": 1,
-  "designation": "Assembly Specialist",
-  "is_active": true
-}
-```
+### `GET /api/v1/auth/me`
 
-`department_id`, `plant_id`, and `designation` may be `null`.
+No body. Returns the same `UserResponse` shape as `TokenResponse.user` with
+`200`. `department_id`, `plant_id`, and `designation` may be `null`.
 
-Success status: `200 OK`.
+### `POST /api/v1/auth/logout`
 
-#### `POST /api/v1/auth/logout` — DEFINED — FYP-1
+No body. Returns `204 No Content`. The backend increments the user's token
+version, invalidating that user's previously issued tokens. Discard the local
+token after a successful response.
 
-Request: no body; bearer token required. Success status is `204 No Content`.
-Logout increments the caller's `token_version`, invalidating that user's
-previously issued access tokens.
+### `POST /api/v1/auth/forgot-password`
 
-#### `POST /api/v1/auth/forgot-password` — DEFINED — FYP-1
-
-Request:
+Request (`ForgotPasswordRequest`):
 
 ```json
-{ "email": "worker@healthnest.com" }
+{"email":"worker@healthnest.com"}
 ```
 
-Response: `200 OK` with a generic message, for example
-`{ "message": "If the email exists, reset instructions will be sent." }`.
-It must not reveal whether the address exists. A FYP-1 stub is permitted.
+Returns `200`:
 
-### Shift sessions
+```json
+{"message":"If the email exists, reset instructions will be sent."}
+```
 
-#### `GET /api/v1/me/shift-sessions/active` — DEFINED — FYP-1
+This is a generic FYP-1 stub. The response intentionally does not confirm
+whether an account exists.
 
-Request: no body.
+### `GET /api/v1/health`
 
-Response body when active:
+Unauthenticated. Returns `200` with `StatusResponse`:
+
+```json
+{"status":"ok"}
+```
+
+## Shift-session schemas and behavior
+
+### `ShiftSessionResponse`
+
+Both shift-session start/read/end routes return this shape:
 
 ```json
 {
   "id": 101,
   "user_id": 1,
   "shift_type_id": 1,
+  "assignment_id": 22,
   "department_id": 101,
   "shift_date": "2026-11-13",
   "started_at": "2026-11-13T08:00:00Z",
   "ended_at": null,
   "status": "ACTIVE",
   "start_method": "MANUAL",
-  "baseline_temp": 36.4,
-  "baseline_status": "DONE",
-  "baseline_window_count": 12
+  "baseline_temp": null,
+  "baseline_status": "PENDING",
+  "baseline_window_count": 0
 }
 ```
 
-Success status: `200 OK`. When no active session exists, return JSON `null`.
-For an active session, `ended_at` is `null`; `baseline_temp` is `null` until
-the baseline is available.
+`assignment_id`, `ended_at`, and `baseline_temp` may be `null`. The session
+fields are:
 
-#### `POST /api/v1/me/shift-sessions` — DEFINED — FYP-1
+- `status`: `ACTIVE`, `CLOSED`, or `AUTO_CLOSED`
+- `start_method`: `MANUAL` or `AUTO`
+- `baseline_status`: `PENDING`, `DONE`, or `FALLBACK`
+- `baseline_window_count`: number of valid temperature observations included
+  in the selected baseline average
 
-Request:
+The mobile API currently creates `MANUAL` sessions through the start route.
+`AUTO` sessions are created by bootstrap sensor ingestion.
+
+### `GET /api/v1/me/shift-sessions/active`
+
+No body. Returns `200` with the caller's active session, or JSON `null` if
+there is no active session. The request also applies any due lazy auto-close.
+
+### `POST /api/v1/me/shift-sessions`
+
+Request (`ShiftSessionStartRequest`):
 
 ```json
-{ "start_method": "MANUAL" }
+{"start_method":"MANUAL"}
 ```
 
-This operation always creates a `MANUAL` session; `AUTO` sessions are created
-from the first sensor batch only. If exactly one unused roster assignment
-covers the current time, the backend links it and uses its shift type.
-If zero or multiple unused assignments match and `shift_type_id` is omitted,
-the backend returns `409 SHIFT_TYPE_SELECTION_REQUIRED` without creating a
-session. The app must then fetch the employee's shift types, show the picker,
-and retry this request with the selected `shift_type_id`:
+`start_method` is fixed to `MANUAL` (and defaults to that value in the
+request schema). `shift_type_id` is optional and, when present, must be a
+positive integer:
 
 ```json
-{ "start_method": "MANUAL", "shift_type_id": 1 }
+{"start_method":"MANUAL","shift_type_id":1}
 ```
 
-When the worker selects one of several overlapping roster shifts, the backend
-links the corresponding assignment to the new session. If no roster assignment
-matches, the manual session has `assignment_id: null`. A selected
-`shift_type_id` must belong to the employee's plant. A roster assignment can
-have at most one session, including closed sessions.
-`status` values are `ACTIVE`, `CLOSED`, and `AUTO_CLOSED`; `start_method`
-values are `MANUAL` and `AUTO`; `baseline_status` values are `PENDING`, `DONE`,
-and `FALLBACK`. Response: `201 Created` with the created shift-session object
-above.
+Success is `201 Created` with `ShiftSessionResponse`. The backend uses server
+time as `started_at`; the client does not choose the start time.
 
-Only one active session is allowed per employee. A second start returns
-`409 SESSION_ALREADY_ACTIVE`; the app should refetch the active session. The
-app must provide a Start Shift action, including when a first packet cannot
-auto-start. It must also provide an End Session action.
+Shift selection flow:
 
-#### `GET /api/v1/me/shift-types` — DEFINED — FYP-1
+1. When the employee taps Start Shift, first check
+   `GET /api/v1/me/shift-sessions/active` and reuse the returned session if
+   one exists.
+2. Otherwise call this endpoint without `shift_type_id`.
+3. If exactly one unused roster assignment covers the current time, the
+   backend selects its shift type and links the assignment automatically.
+4. If zero or more than one unused matching assignments are found, the backend
+   returns `409 SHIFT_TYPE_SELECTION_REQUIRED` without creating a session.
+5. On that exact error code, call `GET /api/v1/me/shift-types`, show the
+   returned choices, and retry this endpoint with the selected `shift_type_id`.
+   Do not show the raw conflict message as the worker-facing interaction.
+6. If the retry returns `409 SESSION_ALREADY_ACTIVE`, fetch the active session
+   again; a session may have started between the initial read and the write.
 
-Returns all shift types for the authenticated employee's plant, ordered by
-name and then ID. The app uses this list when manual session start returns
-`SHIFT_TYPE_SELECTION_REQUIRED`.
+When a selected type corresponds to one current unused roster assignment, the
+backend links that assignment. If no roster assignment matches the selected
+type, a manual session can be created without an assignment. A selected type
+must belong to the employee's plant. Employees without a department cannot
+start a session and receive `422 VALIDATION_ERROR`.
 
-Response: `200 OK`.
+Relevant failures:
+
+- `409 SHIFT_TYPE_SELECTION_REQUIRED`: show the shift-type picker and retry.
+- `409 SESSION_ALREADY_ACTIVE`: refresh the active-session state.
+- `422 VALIDATION_ERROR`: invalid `shift_type_id` or required employee data.
+- `401` authentication errors: authenticate again.
+
+### `GET /api/v1/me/shift-types`
+
+No body. Returns all shift types belonging to the caller's plant, ordered by
+name and then ID. An employee without a plant receives an empty list.
 
 ```json
 [
@@ -231,76 +241,36 @@ Response: `200 OK`.
     "start_time": "08:00:00",
     "end_time": "16:00:00",
     "crosses_midnight": false
-  },
-  {
-    "id": 2,
-    "name": "General Shift",
-    "start_time": "09:00:00",
-    "end_time": "17:00:00",
-    "crosses_midnight": false
   }
 ]
 ```
 
-An employee without a plant receives an empty list.
+`start_time` and `end_time` are local wall-clock times in `HH:MM:SS` format.
+`crosses_midnight` identifies a shift whose end falls on the following local
+date.
 
-#### `POST /api/v1/me/shift-sessions/{session_id}/end` — DEFINED — FYP-1
+### `POST /api/v1/me/shift-sessions/{session_id}/end`
 
-Request: no body. The app must be online to end a session; end requests are not
-queued for offline delivery. Before ending, the backend lazily applies any
-scheduled auto-close. If the scheduled end has passed, the session is
-`AUTO_CLOSED` with `ended_at` equal to the scheduled end and the response
-returns it unchanged. Otherwise, the endpoint sets `status` to `CLOSED` and
-`ended_at` to server time. Ending an already `CLOSED` or `AUTO_CLOSED` session
-is idempotent and does not change `ended_at`. Response: `200 OK` with the
-session object. `POST` is the selected method.
+No body. `session_id` is a positive integer. Returns `200` with the session
+record. Ending an already closed session is idempotent. Before ending, the
+backend applies a due scheduled auto-close; if the scheduled end has passed,
+the response remains `AUTO_CLOSED` and uses the scheduled time as `ended_at`.
+Otherwise the endpoint sets `CLOSED` and uses server time.
 
-Assigned sessions (whether `MANUAL` or `AUTO`) auto-close at the assigned
-shift's scheduled local end time. A manual session without a roster assignment
-auto-closes after `MANUAL_SESSION_DURATION_HOURS` from `started_at` (default
-eight hours). Auto-close is lazy: the backend applies it when any request
-touches the session; no scheduler is required. `ended_at` is the scheduled
-deadline, not the request time. The existing 24-hour post-closure write grace
-period remains in effect.
+Assigned sessions auto-close at the assigned shift's scheduled local end.
+Unassigned manual sessions auto-close after the configured
+`MANUAL_SESSION_DURATION_HOURS` (default eight hours). Auto-close is lazy and
+is applied when a request touches the session; no separate scheduler is
+required.
 
-The app's Start Shift and End Session actions are online API operations.
-Ending a session while offline is not queued.
+End-session requests are online operations. Do not queue them for offline
+delivery.
 
-### Sensor ingestion
+## Sensor-ingestion schemas and behavior
 
-#### `POST /api/v1/me/sensor-data` — DEFINED — FYP-1
+### Batch request
 
-This bootstrap endpoint accepts the same batch request as the session-scoped
-sensor endpoint below and is used when the app does not yet have a session ID.
-If a session is already active, the batch is associated with it. Otherwise, if
-the first valid packet's capture time is covered by an unused roster assignment,
-the backend creates an `AUTO` session linked to that assignment. Its
-`started_at` is the first valid packet's capture time. The backend returns its
-`session_id` with the normal batch result.
-If the request has packets but every packet is rejected individually, the
-endpoint returns `200` with `session_id: null`, `accepted: 0`, and the rejection
-details; no session, batch, or packet rows are stored. An empty `packets` array
-or invalid batch envelope instead returns `400 INVALID_SENSOR_BATCH`.
-For example:
-
-```json
-{
-  "session_id": 321,
-  "batch_id": "550e8400-e29b-41d4-a716-446655440000",
-  "accepted": 48,
-  "duplicates": 1,
-  "rejected": []
-}
-```
-
-No unique eligible roster assignment, or an assignment that already has a
-session, returns `409 SESSION_REQUIRED` without creating a session or
-processing the batch. After bootstrap, use the session-scoped endpoint for
-later and offline batches.
-
-#### `POST /api/v1/me/shift-sessions/{session_id}/sensor-data` — DEFINED — FYP-1
-
-Batch request (also used by the bootstrap endpoint):
+Both ingestion routes accept `SensorBatchRequest`:
 
 ```json
 {
@@ -320,401 +290,261 @@ Batch request (also used by the bootstrap endpoint):
 }
 ```
 
-`batch_id` is a client-generated UUID. `timestamp`, non-empty integer
-`ppg_raw`, the accelerometer triple, and `temperature` in °C are required.
-`ppg_raw` uses a fixed 100 Hz time base beginning at `timestamp`.
-Accelerometer values are already in g. `spo2` may be `0` or null when
-unavailable; otherwise it is in the range 1.0–100.0. `local_heart_rate` may
-be omitted and is for UI only; it is never used for classification.
+Request and packet rules:
 
-Response: `200 OK`.
+- `batch_id` is a client-generated UUID. Create a new UUID for every new or
+  changed batch. On a network/5xx retry, resend the exact same body with the
+  same `batch_id`; never reuse that ID for a different payload.
+- `packets` must be non-empty and contain at most 50 items. The request body
+  limit is 1 MiB.
+- `timestamp` must include a timezone. Send UTC. Capture times more than five
+  minutes in the future are rejected. Capture times older than the configured
+  raw-packet retention window (default 48 hours before receipt) are rejected.
+- `ppg_raw` is a non-empty array of strict integers. The backend interprets
+  samples at 100 Hz, starting at `timestamp`.
+- `accel_x`, `accel_y`, and `accel_z` must be finite numbers already expressed
+  in g.
+- `temperature` must be a finite number in degrees Celsius.
+- `spo2` may be omitted, `null`, or `0` when unavailable. Otherwise it must be
+  between 1 and 100 inclusive. `0` and `null` are stored as unavailable.
+- `local_heart_rate` is an optional UI-only value in the published packet
+  example. The backend does not use it for classification.
+- Do not send derived classification values, probability, or a client-selected
+  `user_id`.
+
+Packets are validated independently. A malformed envelope, empty packet list,
+or too many packets fails the request. A malformed individual packet appears
+in `rejected[]` while other valid packets can still be stored.
+
+### `SensorBatchResponse`
+
+The session-scoped endpoint returns:
 
 ```json
 {
   "batch_id": "550e8400-e29b-41d4-a716-446655440000",
-  "accepted": 48,
-  "duplicates": 1,
-  "rejected": [
-    {
-      "index": 7,
-      "code": "PACKET_TIMESTAMP_FUTURE",
-      "message": "Timestamp exceeds the allowed future clock skew."
-    }
-  ]
+  "accepted": 1,
+  "duplicates": 0,
+  "rejected": []
 }
 ```
 
-Each packet is validated independently. `rejected[].index` is zero-based and
-refers to the packet's position in the submitted `packets` array. Invalid
-packets do not fail the whole batch. The endpoint preserves capture timestamps
-and associates user/session server-side. Each offline queued item is one POST
-with its own `batch_id`; it is not a shared batch across the queue. The maximum
-is 50 packets and 1 MiB per request body.
-Timestamps more than five minutes in the future are rejected; delayed
-timestamps are accepted within 24 hours after session closure.
+- `accepted`: new sensor packets stored by this request.
+- `duplicates`: valid packets already stored, including repeated capture
+  timestamps. A duplicate is counted here, not returned as a packet error.
+- `rejected`: packet-specific permanent validation failures. `index` is
+  zero-based in the submitted `packets` array.
+- A repeated batch ID for the same authenticated user returns the saved
+  result with `accepted: 0`, a duplicate count for previously stored packets,
+  and the original rejections.
 
-The endpoint accepts the user's own `ACTIVE`, `CLOSED`, or `AUTO_CLOSED`
-session within 24 hours after closure. A missing or unowned session
-returns `404 SESSION_NOT_FOUND`; a session beyond the grace period returns
-`409 SESSION_NOT_ACCEPTING_DATA`. Late packets may create classifications but
-must not create new alerts for a closed session.
-Packets with capture timestamps more than 48 hours older than server receipt
-are rejected as `PACKET_TIMESTAMP_TOO_OLD`. This age limit is an ASSUMPTION
-that matches the configured 48-hour raw-packet retention period; accepted raw
-packets expire 48 hours after server receipt.
+After a `2xx` response, treat accepted and duplicate packets as synchronized.
+Do not retry an unchanged rejected packet. Use its stable rejection `code` to
+handle or report the permanent item failure. If correcting and resending
+content, create a new batch ID.
 
-Per-item rejection codes are: `PACKET_TIMESTAMP_INVALID`,
-`PACKET_TIMESTAMP_TOO_OLD`, `PACKET_TIMESTAMP_FUTURE`,
-`PACKET_PAYLOAD_INVALID`, `PACKET_PAYLOAD_TOO_LARGE`,
-`PACKET_PPG_INVALID`, `PACKET_ACCEL_INVALID`,
-`PACKET_TEMPERATURE_INVALID`, `PACKET_SPO2_INVALID`,
-`PACKET_DUPLICATE`, and `PACKET_SESSION_INVALID`; definitions are in the
-per-item rejection table below.
+### `POST /api/v1/me/sensor-data` — bootstrap
 
-### Classifications and history
-
-#### `GET /api/v1/me/classifications/latest` — DEFINED — FYP-1
-
-Request: no body. Response is `200 OK` with either the following object or
-`null`:
+Use this route when the app does not yet have a session ID. It accepts the
+same batch body and returns `BootstrapSensorBatchResponse`, which adds
+`session_id`:
 
 ```json
 {
-  "id": 1001,
-  "session_id": 101,
-  "user_id": 1,
-  "window_start": "2026-11-13T08:14:00Z",
-  "window_end": "2026-11-13T08:15:00Z",
-  "hr_mean": 74.2,
-  "rmssd": 58.4,
-  "sma": 0.8,
-  "temp_mean": 36.5,
-  "temp_delta": 0.0,
-  "label": "CALM",
-  "stress_prob": 0.18,
-  "is_calibrating": false,
-  "model_version": "stub"
+  "session_id": 321,
+  "batch_id": "550e8400-e29b-41d4-a716-446655440000",
+  "accepted": 1,
+  "duplicates": 0,
+  "rejected": []
 }
 ```
 
-No result is `200` with `null`. `label` is `CALM` or `STRESSED`, and
-`stress_prob` is 0.0–1.0. The app displays an elevated-stress notice when the
-probability exceeds its configurable threshold (default `0.85`);
-the backend returns the probability and does not apply the display threshold.
-`model_version` is additive and may be `null`; clients may ignore it. The
-latest result is scoped to the caller's active session; if there
-is no active session, it returns `200` with `null`.
+Behavior:
 
-#### `GET /api/v1/me/classifications` — DEFINED — FYP-1
+- If the caller already has an active session, the batch uses it.
+- Otherwise, the first valid packet's capture time must match exactly one
+  eligible unused roster assignment. The backend creates an `AUTO` session
+  beginning at that packet's capture time and returns its ID.
+- If every packet is rejected individually, the response is `200` with
+  `session_id: null`, `accepted: 0`, `duplicates: 0`, and the rejection list.
+  No session, batch, or packet rows are stored for this all-invalid bootstrap
+  request.
+- If no unique eligible unused assignment can start the session, the request
+  fails with `409 SESSION_REQUIRED`. No sensor batch is accepted.
+- Once the app has a session ID, use the session-scoped route for later and
+  offline batches.
 
-Success status: `200 OK`.
+### `POST /api/v1/me/shift-sessions/{session_id}/sensor-data`
 
-Query: use either `last=24h` or both `from` and `to` (ISO 8601 UTC, with
-`from` less than or equal to `to`), plus `limit` and an optional opaque
-`cursor`. Default `limit=100`, maximum `limit=500`. Response is newest first:
+Use this route for later and offline uploads. `session_id` must be a positive
+integer and owned by the authenticated caller. Returns
+`SensorBatchResponse` with `200`.
 
-```json
-{
-  "items": [
-    {
-      "id": 1001,
-      "session_id": 101,
-      "user_id": 1,
-      "window_start": "2026-11-13T08:14:00Z",
-      "window_end": "2026-11-13T08:15:00Z",
-      "hr_mean": 74.2,
-      "rmssd": 58.4,
-      "sma": 0.8,
-      "temp_mean": 36.5,
-      "temp_delta": 0.0,
-      "label": "CALM",
-      "stress_prob": 0.18,
-      "is_calibrating": false,
-      "model_version": "stub"
-    }
-  ],
-  "next_cursor": null
-}
-```
+The backend accepts the caller's `ACTIVE`, `CLOSED`, or `AUTO_CLOSED` session.
+Closed sessions accept delayed data for 24 hours after `ended_at`; after that
+the route returns `409 SESSION_NOT_ACCEPTING_DATA`. Missing or unowned sessions
+return `404 SESSION_NOT_FOUND`. Accepted packets retain their original capture
+timestamps and are associated with the caller/session by the backend.
 
-`next_cursor` is an opaque string when another page exists and `null` at the
-end. Clients must not parse or construct it. Derived classifications remain
-available for at least 24 hours; longer retention is a backend policy.
+For offline sync, upload each queued batch with its own `batch_id`. Retry a
+transport failure or 5xx with the same ID and exact payload. Do not retry
+permanent 4xx responses unchanged.
 
-### SpO2
+## Error response contract
 
-#### `GET /api/v1/me/shift-sessions/{session_id}/spo2?last=24h` — DEFINED — FYP-1
-
-Response: `200 OK`.
-
-```json
-[
-  {
-    "id": 500,
-    "session_id": 101,
-    "value": 98.0,
-    "recorded_at": "2026-11-13T08:15:00Z"
-  }
-]
-```
-
-Each valid SpO2 value supplied in a sensor packet is stored and returned in
-this history. `0` or `null` means unavailable and is not stored; values from
-1.0 through 100.0 are accepted. Values below `95.0` independently create an
-`SPO2_LOW` alert. At most one open alert of each type exists per session.
-
-### Alerts
-
-#### `GET /api/v1/me/alerts?status=OPEN` — DEFINED — FYP-1
-
-Response: `200 OK`. `status` is optional and defaults to `OPEN`; allowed
-values are `OPEN`, `ACK`, and `DISMISSED`.
-
-```json
-[
-  {
-    "id": 1,
-    "session_id": 101,
-    "user_id": 1,
-    "type": "STRESS_SUSTAINED",
-    "created_at": "2026-11-13T08:30:00Z",
-    "status": "OPEN",
-    "handled_by": null
-  }
-]
-```
-
-`type` values are `STRESS_SUSTAINED`, `SPO2_LOW`, and `DIVERGENCE`.
-The backend generates alerts; the app does not create them.
-
-Employees may dismiss an alert from their local UI, but this is presentation
-state only: there is no employee acknowledgement endpoint or backend write.
-The alert remains `OPEN` until an authorized HR/safety officer handles it
-through the separate FYP-2 dashboard API. HR acknowledgement/dismissal records
-`handled_by` and the resulting status.
-
-### Self reports
-
-#### `POST /api/v1/me/checkins` — DEFINED — FYP-1
-
-Request:
-
-```json
-{
-  "session_id": 101,
-  "kind": "SHIFT_START",
-  "feeling": 1,
-  "pain": 1,
-  "stress_self": 1,
-  "submitted_at": "2026-11-13T08:00:00Z"
-}
-```
-
-Answer codes are: feeling 1/2/3 = Fine/Tired/Unwell; pain 1/2/3 =
-No/Mild/Severe; stress 1/2/3 = Low/Medium/High. `kind` is `SHIFT_START` or
-`ON_DEMAND`. The backend validates ownership, session grace-period eligibility,
-ranges, and
-timestamp, then returns the created record including its server `id`. The
-endpoint accepts the user's own `ACTIVE`, `CLOSED`, or `AUTO_CLOSED` session
-within 24 hours after closure; beyond that it
-returns `409 SESSION_NOT_ACCEPTING_DATA`, and a missing/unowned session returns
-`404 SESSION_NOT_FOUND`. Late check-ins do not create new alerts for a closed
-session.
-
-Response: `201 Created` for a new check-in, or `200 OK` with the existing
-record for an idempotent retry.
-
-Response body:
-
-```json
-{
-  "id": 501,
-  "session_id": 101,
-  "user_id": 1,
-  "kind": "SHIFT_START",
-  "feeling": 1,
-  "pain": 1,
-  "stress_self": 1,
-  "submitted_at": "2026-11-13T08:00:00Z"
-}
-```
-
-`SHIFT_START` is once per shift; `ON_DEMAND` may repeat. An exact retry
-returns the existing record as a successful response. A different second
-`SHIFT_START` record for the same session returns
-`409 CHECKIN_ALREADY_SUBMITTED`. Use the client ID when available; otherwise use
-`(session_id, kind, submitted_at)` as the idempotency key.
-Divergence comparison is FYP-2 and remains OPEN; the suggested rule is Low
-versus `STRESSED` or High versus `CALM`, with Medium never diverging.
-
-## Part B — Human-resources dashboard API
-
-The source documents define dashboard capabilities but do not define final
-paths, request bodies, response schemas, or pagination. The following are
-**PROPOSED** integration surfaces, not frozen contracts. Their fields must be
-approved before implementation.
-
-| Method and proposed path | Capability | Status | Phase |
-|---|---|---|---|
-| `GET /api/v1/dashboard/employees` | Employee list with current state and SpO2 alert badge | PROPOSED | FYP-2 |
-| `GET /api/v1/dashboard/employees/{employee_id}` | Employee profile, state history, 24-hour graph data, and self-report comparison | PROPOSED | FYP-2 |
-| `POST /api/v1/dashboard/employees` | Create employee account | PROPOSED | FYP-2 |
-| `PATCH /api/v1/dashboard/employees/{employee_id}` | Edit or deactivate employee account | PROPOSED | FYP-2 |
-| `DELETE /api/v1/dashboard/employees/{employee_id}` | Delete employee account | PROPOSED | FYP-2 |
-| `GET /api/v1/dashboard/departments` | Department list | PROPOSED | FYP-2 |
-| `POST /api/v1/dashboard/departments` | Create department | PROPOSED | FYP-2 |
-| `PATCH /api/v1/dashboard/departments/{department_id}` | Edit department | PROPOSED | FYP-2 |
-| `DELETE /api/v1/dashboard/departments/{department_id}` | Delete department | PROPOSED | FYP-2 |
-| `GET /api/v1/dashboard/plants` | Plant list | PROPOSED | FYP-2 |
-| `POST /api/v1/dashboard/plants` | Create plant | PROPOSED | FYP-2 |
-| `GET /api/v1/dashboard/shifts` | Shift types and assignments | PROPOSED | FYP-2 |
-| `POST /api/v1/dashboard/shifts` | Define shift type or assignment | PROPOSED | FYP-2 |
-| `GET /api/v1/dashboard/devices` | Registered wearable devices | PROPOSED | FYP-2 |
-| `POST /api/v1/dashboard/devices` | Register a device by unique identifier | PROPOSED | FYP-2 |
-| `GET /api/v1/dashboard/analytics/departments` | Department averages, highest-stress department, comparisons | PROPOSED | FYP-2 |
-| `GET /api/v1/dashboard/analytics/trends` | Daily/weekly employee and department trends | PROPOSED | FYP-2 |
-| `GET /api/v1/dashboard/analytics/heatmap` | Weekly shift-versus-department heatmap | PROPOSED | FYP-2 |
-| `GET /api/v1/dashboard/analytics/team-wellbeing` | Seven-day team average wellbeing trend | PROPOSED | FYP-2 |
-| `GET /api/v1/dashboard/alerts` | At-risk employees and HR alert list | PROPOSED | FYP-2 |
-| `POST /api/v1/dashboard/alerts/{alert_id}/acknowledge` | HR acknowledgement | PROPOSED | FYP-2 |
-| `POST /api/v1/dashboard/alerts/{alert_id}/dismiss` | HR dismissal | PROPOSED | FYP-2 |
-| `GET /api/v1/dashboard/reports/weekly.pdf` | Weekly PDF report export | PROPOSED | FYP-2 |
-
-All dashboard operations require an HR role and must respect plant/department
-authorization boundaries. Dashboard analytics use aggregated data where
-required by privacy rules. Pagination, filter names, response JSON, PDF query
-parameters, and exact endpoint paths are OPEN.
-
-## Pagination and retention
-
-For defined mobile history lists, the source requires newest-first ordering.
-Use `limit=100` by default, maximum `limit=500`, and an optional opaque cursor.
-The app's 24-hour history read may use `last=24h`. Raw sensor packets expire
-48 hours after server receipt, and capture timestamps older than 48 hours are
-rejected at ingestion (ASSUMPTION D-77). Derived classification/history
-retention is OPEN and does not change the FYP-1 24-hour mobile read.
-
-## Timing expectations
-
-- The backend target is to return a classification within five seconds after
-  receiving a complete 60-second window (NFR-1.1).
-- The app polls latest state and alerts approximately every five seconds; the
-  app should display an elevated-stress notice within five seconds after it is
-  generated (NFR-1.2).
-- The general target of 95% of API requests under two seconds during normal
-  load is recorded in NFR-1.3, whose phase/acceptance remains OPEN.
-
-These are service-level targets, not guarantees that each poll returns a new
-classification; a new classification is produced only when a complete window
-is available and processing succeeds.
-
-## Idempotency
-
-- Sensor batch retries use `batch_id`; duplicates return `200`/`201` with the
-  existing result and increment `duplicates`, never `409`.
-- Until the app adds a packet identifier, sensor fallback deduplication is
-  `(authenticated user, session_id, packet timestamp)`.
-- Check-in retries return the existing record as 2xx; use a client ID when
-  available, otherwise `(session_id, kind, submitted_at)` as a fallback.
-- Ending a closed shift is idempotent.
-- All idempotency keys and duplicate outcomes must be scoped to the
-  authenticated user and resource owner.
-
-## Standard error envelope
-
-Every non-2xx response, including FastAPI validation and server errors, uses:
+All API error responses use this envelope:
 
 ```json
 {
   "error": {
-    "code": "INVALID_SENSOR_BATCH",
-    "message": "One or more sensor packets are invalid.",
-    "details": [],
+    "code": "VALIDATION_ERROR",
+    "message": "One or more fields are invalid.",
+    "details": [
+      {
+        "field": "session_id",
+        "message": "Input should be greater than 0",
+        "type": "greater_than"
+      }
+    ],
     "request_id": "a1b2c3"
   }
 }
 ```
 
-`details` is always an array. For schema validation failures, each detail has
-`field`, `message`, and `type`; for application errors it may contain safe
-item/field-specific objects. It never contains credentials, tokens, SQL,
-stack traces, or internal paths.
+`details` is always an array and can be empty. Validation details contain
+`field`, `message`, and `type`; application errors may include safe field
+details. The response includes an `X-Request-ID` header; provide the
+`request_id` to support when reporting a failure. Never parse the message for
+application logic.
 
-Status mapping: malformed input 400 (or 422 with this body), oversized request
-413, invalid/expired token 401, forbidden role 403, missing or unowned resource
-404, non-idempotent conflict 409, rate limit 429, and temporary backend failure
-5xx. The complete
-stable error-code catalog and client actions are defined below.
+### Implemented HTTP error codes
 
-### HTTP error-code catalog
+| Code | HTTP | Meaning and app action |
+|---|---:|---|
+| `AUTH_INVALID_CREDENTIALS` | 401 | Login failed; let the user correct credentials. |
+| `AUTH_ACCOUNT_INACTIVE` | 401 | Account is inactive; show the safe message and do not retry automatically. |
+| `AUTH_TOKEN_MISSING` | 401 | Bearer token was not sent; correct the request or authenticate. |
+| `AUTH_TOKEN_INVALID` | 401 | Token is invalid; authenticate again. |
+| `AUTH_TOKEN_EXPIRED` | 401 | Token expired; authenticate again. |
+| `AUTH_TOKEN_REVOKED` | 401 | Token/user authorization state was revoked; authenticate again. |
+| `AUTH_FORBIDDEN` | 403 | A role/scope guard rejected the caller; current listed mobile routes do not add an HR-only guard. |
+| `NOT_FOUND` | 404 | Route/resource is not found. Session routes use `SESSION_NOT_FOUND`. |
+| `METHOD_NOT_ALLOWED` | 405 | HTTP method is not supported. |
+| `RATE_LIMITED` | 429 | Wait for `Retry-After` before another login attempt. |
+| `SESSION_NOT_FOUND` | 404 | Session is absent or not owned by the caller. |
+| `SESSION_ALREADY_ACTIVE` | 409 | Refresh `GET /api/v1/me/shift-sessions/active`. |
+| `SHIFT_TYPE_SELECTION_REQUIRED` | 409 | Fetch shift types, ask the worker to choose, then retry manual start. |
+| `SESSION_REQUIRED` | 409 | Bootstrap could not find a unique eligible roster assignment; start a manual session first. |
+| `SESSION_NOT_ACCEPTING_DATA` | 409 | The session's post-close write grace period has expired; do not retry unchanged. |
+| `INVALID_SENSOR_BATCH` | 400 | Sensor batch envelope is invalid or empty; correct the request. |
+| `VALIDATION_JSON_INVALID` | 400 | Request body is malformed JSON; correct the request. |
+| `VALIDATION_ERROR` | 422 | Request/path fields are invalid; inspect `details`. |
+| `INGEST_BATCH_TOO_LARGE` | 413 | Batch packet count or request body exceeds its limit. |
+| `INGEST_STORAGE_UNAVAILABLE` | 503 | Batch storage could not be completed; retry same batch ID/body later. |
+| `INTERNAL_SERVICE_UNAVAILABLE` | 503 | Database/service is temporarily unavailable; retry later. |
+| `INTERNAL_DATABASE_ERROR` | 500 | Database operation failed; retry only according to app policy and report recurring failures. |
+| `INTERNAL_CONFIGURATION_ERROR` | 500 | Backend configuration is invalid; this is not an app input issue. |
+| `INTERNAL_ERROR` | 500 | Unexpected backend failure; retry later using the same idempotency key for writes. |
 
-| Code | HTTP | When raised | Safe message | Client action | Phase |
-|---|---:|---|---|---|---|
-| `AUTH_INVALID_CREDENTIALS` | 401 | Email/password authentication fails | Email or password is incorrect. | RELOGIN | FYP-1 |
-| `AUTH_ACCOUNT_INACTIVE` | 401 | Correct password is supplied for an inactive account | This account is inactive. | RELOGIN | FYP-1 |
-| `AUTH_TOKEN_MISSING` | 401 | Protected route has no bearer token | Authentication is required. | RELOGIN | FYP-1 |
-| `AUTH_TOKEN_INVALID` | 401 | Token is malformed or claims are invalid | Authentication is invalid. | RELOGIN | FYP-1 |
-| `AUTH_TOKEN_EXPIRED` | 401 | Token expiry has passed | Authentication has expired. | RELOGIN | FYP-1 |
-| `AUTH_TOKEN_REVOKED` | 401 | Token version/revocation check fails | Authentication has been revoked. | RELOGIN | FYP-1 |
-| `AUTH_FORBIDDEN` | 403 | Authenticated role/scope is not allowed | You are not allowed to perform this action. | SHOW_MESSAGE | FYP-1 |
-| `NOT_FOUND` | 404 | Generic resource is missing or not visible | The requested resource was not found. | SHOW_MESSAGE | FYP-1 |
-| `METHOD_NOT_ALLOWED` | 405 | HTTP method is not supported on the route | This operation is not supported. | SHOW_MESSAGE | FYP-1 |
-| `RATE_LIMITED` | 429 | Login or another protected operation exceeds its limit | Too many requests. Try again later. | RETRY_LATER | FYP-1 |
-| `USER_NOT_FOUND` | 404 | Dashboard user is missing in an authorized scope | User was not found. | SHOW_MESSAGE | FYP-2 |
-| `USER_EMAIL_EXISTS` | 409 | Email uniqueness is violated | An account with this email already exists. | FIX_INPUT | FYP-2 |
-| `USER_EMPLOYEE_CODE_EXISTS` | 409 | Employee-code uniqueness is violated | An account with this employee code already exists. | FIX_INPUT | FYP-2 |
-| `USER_INVALID_ROLE` | 422 | Unsupported dashboard role value | The user role is invalid. | FIX_INPUT | FYP-2 |
-| `SESSION_NOT_FOUND` | 404 | Session is missing or not owned by caller | Shift session was not found. | SHOW_MESSAGE | FYP-1 |
-| `SESSION_ALREADY_ACTIVE` | 409 | User creates a second active session | An active shift session already exists. | SHOW_MESSAGE | FYP-1 |
-| `SESSION_REQUIRED` | 409 | Bootstrap batch has no unique eligible unused roster assignment | A shift session is required before sensor data can be accepted. | SHOW_MESSAGE | FYP-1 |
-| `SHIFT_TYPE_SELECTION_REQUIRED` | 409 | Manual start has zero or multiple matching unused roster assignments | Select a shift type to start your session. | SELECT_SHIFT_TYPE | FYP-1 |
-| `SESSION_NOT_ACTIVE` | 409 | Operation requires an active session outside grace handling | Shift session is not active. | SHOW_MESSAGE | FYP-1 |
-| `SESSION_NOT_ACCEPTING_DATA` | 409 | Closed/auto-closed session is beyond grace | This shift session no longer accepts data. | SHOW_MESSAGE | FYP-1 |
-| `SESSION_ALREADY_CLOSED` | 409 | Non-idempotent close is attempted after closure | Shift session is already closed. | SHOW_MESSAGE | FYP-1 |
-| `INVALID_SENSOR_BATCH` | 400 | Batch envelope is malformed | One or more sensor packets are invalid. | FIX_INPUT | FYP-1 |
-| `INGEST_BATCH_ID_REQUIRED` | 400 | Batch has no client batch ID | A batch ID is required. | FIX_INPUT | FYP-1 |
-| `INGEST_BATCH_TOO_LARGE` | 413 | Packet count/body exceeds configured limit | The sensor batch is too large. | FIX_INPUT | FYP-1 |
-| `INGEST_STORAGE_UNAVAILABLE` | 503 | Whole-batch persistence is temporarily unavailable | Sensor data could not be stored. Try again later. | RETRY_LATER | FYP-1 |
-| `CHECKIN_INVALID_KIND` | 422 | Kind is not `SHIFT_START` or `ON_DEMAND` | Self-report type is invalid. | FIX_INPUT | FYP-1 |
-| `CHECKIN_INVALID_VALUE` | 422 | Answer code is outside 1–3 | Self-report answer is invalid. | FIX_INPUT | FYP-1 |
-| `CHECKIN_ALREADY_SUBMITTED` | 409 | Non-idempotent duplicate `SHIFT_START` | A shift-start self report already exists. | SHOW_MESSAGE | FYP-1 |
-| `CHECKIN_NOT_ACCEPTING_DATA` | 409 | Session is outside the accepted grace period | This shift session no longer accepts self reports. | SHOW_MESSAGE | FYP-1 |
-| `ALERT_NOT_FOUND` | 404 | Alert is missing or not visible | Alert was not found. | SHOW_MESSAGE | FYP-1 |
-| `ALERT_INVALID_STATUS` | 409 | Requested alert transition is not allowed | Alert status cannot be changed. | SHOW_MESSAGE | FYP-2 |
-| `ALERT_ALREADY_HANDLED` | 409 | HR handles a finalized alert | Alert has already been handled. | SHOW_MESSAGE | FYP-2 |
-| `ALERT_NOT_AUTHORIZED` | 403 | Caller lacks employee/HR alert scope | You are not allowed to handle this alert. | SHOW_MESSAGE | FYP-1 |
-| `VALIDATION_ERROR` | 422 | Field/schema validation fails; fields are in `details` | One or more fields are invalid. | FIX_INPUT | FYP-1 |
-| `VALIDATION_JSON_INVALID` | 400 | Request body is malformed JSON | Request body is not valid JSON. | FIX_INPUT | FYP-1 |
-| `INTERNAL_ERROR` | 500 | Unexpected unhandled exception | An unexpected error occurred. | SHOW_MESSAGE | FYP-1 |
-| `INTERNAL_DATABASE_ERROR` | 500 | Unknown database failure | A database error occurred. | RETRY_LATER | FYP-1 |
-| `INTERNAL_CONFIGURATION_ERROR` | 500 | Required backend configuration is missing | The service is not configured correctly. | SHOW_MESSAGE | FYP-1 |
-| `INTERNAL_SERVICE_UNAVAILABLE` | 503 | Temporary dependency/service failure | The service is temporarily unavailable. | RETRY_LATER | FYP-1 |
+Every `401` includes `WWW-Authenticate: Bearer`. `429` includes
+`Retry-After`. For network failures and temporary server failures, retry with
+bounded backoff. Do not automatically retry permanent `4xx` errors.
 
-Every `401` includes `WWW-Authenticate: Bearer`. `429` and `503` include
-`Retry-After` when known. Clients retry network errors and 5xx responses, not
-permanent 4xx responses. Error `code` is stable; clients must not branch on
-`message`.
+### Per-packet rejection codes
 
-### Per-item sensor rejection codes
+These are returned in `rejected[].code` in an otherwise successful batch
+response; they are not HTTP error codes:
 
-These appear only in `rejected[].code` in a successful sensor-batch response;
-they are not HTTP error codes.
+| Code | Meaning |
+|---|---|
+| `PACKET_TIMESTAMP_INVALID` | Timestamp is missing, malformed, or has no timezone. |
+| `PACKET_TIMESTAMP_TOO_OLD` | Capture time is outside the configured raw-packet age window. |
+| `PACKET_TIMESTAMP_FUTURE` | Capture time exceeds the five-minute future tolerance. |
+| `PACKET_PAYLOAD_INVALID` | Packet is not an object or its fields do not match the packet contract. |
+| `PACKET_PAYLOAD_TOO_LARGE` | A packet exceeds the configured request-size limit. |
+| `PACKET_PPG_INVALID` | PPG samples are absent, empty, or not strict integers. |
+| `PACKET_ACCEL_INVALID` | One or more acceleration values are invalid. |
+| `PACKET_TEMPERATURE_INVALID` | Temperature is not a finite number. |
+| `PACKET_SPO2_INVALID` | SpO2 is not null/zero or within 1–100. |
 
-| Code | Meaning | Client action |
-|---|---|---|
-| `PACKET_TIMESTAMP_INVALID` | Timestamp is malformed | FIX_INPUT |
-| `PACKET_TIMESTAMP_TOO_OLD` | Capture timestamp is more than 48 hours before server receipt | SHOW_MESSAGE |
-| `PACKET_TIMESTAMP_FUTURE` | Timestamp exceeds allowed future skew | FIX_INPUT |
-| `PACKET_PAYLOAD_INVALID` | Packet structure or numeric shape is invalid | FIX_INPUT |
-| `PACKET_PAYLOAD_TOO_LARGE` | One packet exceeds its size limit | FIX_INPUT |
-| `PACKET_PPG_INVALID` | PPG array is missing, empty, or invalid | FIX_INPUT |
-| `PACKET_ACCEL_INVALID` | Accelerometer values are invalid | FIX_INPUT |
-| `PACKET_TEMPERATURE_INVALID` | Temperature is invalid | FIX_INPUT |
-| `PACKET_SPO2_INVALID` | SpO2 is outside the accepted range | FIX_INPUT |
-| `PACKET_DUPLICATE` | Packet deduplication key already exists | SHOW_MESSAGE |
-| `PACKET_SESSION_INVALID` | Packet cannot be associated with the requested session | SHOW_MESSAGE |
+`PACKET_DUPLICATE` and `PACKET_SESSION_INVALID` are present in the response
+schema's code union, but the current service reports duplicates using the
+`duplicates` count and session failures as HTTP errors. Do not expect those
+two values in `rejected[]` from the current implementation.
 
-**Sources:** `APP_CONTRACT_NOTES.md`, sections 0–13;
-`BACKEND_REQUIREMENTS_FROM_APP.md`, sections 1–5; `DASHBOARD necessary
-features.docx`; `FEATURES TO ADD.docx`; `Requirements_v2.docx`.
+## Enums and schema summary
 
+| Schema | Fields / allowed values |
+|---|---|
+| `UserResponse` | `id`, `employee_code`, `name`, `email`, `role` (`HR` or `EMPLOYEE`), nullable `department_id`, nullable `plant_id`, nullable `designation`, `is_active` |
+| `TokenResponse` | `access_token`, `token_type` (`bearer`), `expires_at`, `user` |
+| `ShiftSessionStartRequest` | `start_method` (`MANUAL` only), optional positive `shift_type_id` |
+| `ShiftSessionResponse` | IDs, `shift_date`, start/end timestamps, `status`, `start_method`, baseline fields; see response example above |
+| `ShiftTypeResponse` | `id`, `name`, `start_time`, `end_time`, `crosses_midnight` |
+| `SensorBatchRequest` | UUID `batch_id`; non-empty list of packet objects, max 50 |
+| `SensorPacketRejection` | zero-based `index`, rejection `code`, safe `message` |
+| `SensorBatchResponse` | `batch_id`, `accepted`, `duplicates`, `rejected` |
+| `BootstrapSensorBatchResponse` | `session_id` (integer or null), plus `SensorBatchResponse` fields |
+| `StatusResponse` | `status` |
+
+## Not yet implemented
+
+The current router does not implement classification/history reads, SpO2
+history, alerts, self-report/check-in writes, or HR/dashboard operations.
+Those are project requirements or source-note proposals, not callable
+endpoints in this backend version. The app must not call or assume request
+fields, response shapes, status codes, or error codes for those capabilities
+until their routes and schemas are implemented and added to this file.
+
+In particular, the previously proposed paths such as
+`/api/v1/me/classifications/latest`, `/api/v1/me/classifications`,
+`/api/v1/me/shift-sessions/{session_id}/spo2`, `/api/v1/me/alerts`, and
+`/api/v1/me/checkins` are not currently registered. The mobile app can
+integrate the implemented login, shift-session, shift-type, and ingestion
+flows, but cannot yet retrieve classification state or those other records.
+
+## App integration flow
+
+1. Call `POST /api/v1/auth/login`, securely store `access_token`, and attach
+   the bearer header to protected requests.
+2. On app start, call `GET /api/v1/auth/me` and
+   `GET /api/v1/me/shift-sessions/active` as needed to restore user/session
+   state.
+3. When the worker manually starts a shift, use the shift selection flow
+   above. Persist the returned session ID.
+4. If sending data before the app has a session ID, post a batch to
+   `/api/v1/me/sensor-data`. Save the returned session ID when non-null.
+   `SESSION_REQUIRED` means no unique roster assignment could start an
+   automatic session; use the manual start and picker flow.
+5. Send later and offline batches to
+   `/api/v1/me/shift-sessions/{session_id}/sensor-data`. Generate one UUID per
+   batch and preserve the ID and exact body across retries.
+6. End a shift online with
+   `POST /api/v1/me/shift-sessions/{session_id}/end`. It is not an offline
+   queued operation.
+7. Treat `401` as an authentication state change, `409` using the
+   code-specific flow above, and per-packet rejection codes as item-level
+   outcomes. Use bounded retries only for network/temporary server failures.
+8. Classification polling and alert/history UI cannot be wired to this
+   backend version yet because those read endpoints are not implemented.
+
+## App-owner confirmation and implementation handoff
+
+**Contract review: CONFIRMED by the app owner on 2026-11-28.** This completes
+the T-07 contract sign-off. It does not mean the Flutter implementation has
+been integrated or smoke-tested; that remains a separate app-side task.
+
+> **Implementation request:** Adapt the Flutter app to the implemented routes
+> and exact request/response/error shapes in this contract. Implement or update
+> login and bearer-token handling, active/manual shift start (including the
+> `SHIFT_TYPE_SELECTION_REQUIRED` → shift-type list → retry flow), bootstrap
+> and session-scoped sensor upload, idempotent offline batch retries, and
+> online session end. Do not invent or call classification, SpO2-history,
+> alert, check-in, or dashboard endpoints; they are not implemented in the
+> backend yet. Do not silently change backend paths, fields, enums, statuses,
+> or error codes in the app.
+>
+> When integration work is available, report the app repo/branch, tests and
+> `USE_MOCKS=false` smoke checks completed, or list each concrete blocker with
+> its endpoint, contract detail, app expectation, and evidence. If a live
+> backend is unavailable, state which live checks remain.

@@ -83,6 +83,16 @@ training example uses `distance=40` at 64 Hz (0.625 seconds), while its live
 example uses 0.4 seconds at the live rate. The training constant must not be
 copied unchanged; the seconds-based rule above is the shared contract.
 
+The initial pure extractor uses a second-order Butterworth bandpass from
+0.5–4 Hz, linear detrending, zero-phase filtering, a peak prominence of 0.5
+standard deviations after signal normalization, RR bounds of 0.3–2.0 seconds,
+and at least three valid RR intervals. These concrete defaults are
+**ASSUMPTIONS**, are configurable for tests/validation, and are not claims of
+clinical validation. The extractor requires at least 90% of the expected PPG
+samples and never substitutes feature values when the signal is insufficient
+or the temperature baseline is pending. RMSSD is expressed in seconds to
+follow the source guide's RR-seconds calculation.
+
 Require at least 90% of expected samples in each required signal window
 (**ASSUMPTION**). Windows below this threshold enter an explicit
 `WINDOW_INSUFFICIENT_DATA`/skipped state and do not produce a fabricated
@@ -129,9 +139,15 @@ calibration state according to the error contract.
   `is_calibrating = true`.
 - Once the baseline is ready, compute `TEMP_delta` against that shift's
   baseline.
-- If baseline data is insufficient, use the defined fallback status rather than
-  silently substituting a value. The exact fallback calculation is an OPEN
-  implementation decision.
+- Use valid observations captured in the first five minutes. If none are
+  available after that interval has elapsed, use valid observations from the
+  fixed next five-minute interval and mark the baseline `FALLBACK`.
+- If neither interval contains a valid observation, keep the baseline
+  `PENDING`, skip feature extraction, and let delayed packets captured within
+  the fallback interval complete calibration. A late first-interval reading
+  supersedes a fallback baseline and refreshes prepared windows.
+- `baseline_window_count` reports the number of valid temperature observations
+  used in the selected average.
 
 Training `TEMP_baseline` is the mean skin temperature from the first five
 minutes of each subject's recording, regardless of label. Training
@@ -244,6 +260,9 @@ to measuring this limit; a background worker is an alternative if needed.
   stream separate accelerometer samples.
 - Gravity is retained in both training and live accelerometer pipelines; SMA
   thresholds must therefore be tuned consistently.
+- The database-independent implementation lives in `app/ml/features.py`.
+  Operational logging belongs to its service caller so the pure calculations
+  remain deterministic and do not log sensor payloads.
 
 ## SpO2 rule
 

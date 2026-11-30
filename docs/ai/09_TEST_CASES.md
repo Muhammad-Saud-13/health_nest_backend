@@ -68,6 +68,10 @@ source test design; `NEW` is added for backend contract coverage.
 | TC05-09 | Artifact metadata matches feature order and the model is loaded once at startup. | integration | NEW | FYP-1 |
 | TC05-10 | LOSO reports accuracy, macro F1, and confusion matrix without subject leakage. | unit | NEW | FYP-1 |
 | TC05-11 | Re-processing the same window creates no duplicate classification. | integration | NEW | FYP-1 |
+| TC05-12 | An empty first-five-minute baseline uses valid readings in the fixed next five minutes only after that interval elapses. | integration | NEW | FYP-1 |
+| TC05-13 | An empty fallback interval remains pending until delayed captured-time data arrives, then waiting complete windows are processed. | integration | NEW | FYP-1 |
+| TC05-14 | Feature-extraction quality failure is recorded on the processing window and does not fail ingestion. | integration | NEW | FYP-1 |
+| TC05-15 | A delayed primary-interval reading supersedes a fallback baseline and refreshes prepared windows. | integration | NEW | FYP-1 |
 
 ## TC06 — SpO2 monitoring
 

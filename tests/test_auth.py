@@ -24,6 +24,7 @@ from app.main import create_app
 from app.models.shift import ShiftSession
 from app.models.user import User
 from app.services.auth import LoginRateLimiter
+from tests.settings_helpers import build_test_settings
 
 
 class FakeResult:
@@ -75,8 +76,7 @@ def make_user(*, role: str = "EMPLOYEE", is_active: bool = True) -> User:
 def build_client(
     monkeypatch: pytest.MonkeyPatch, user: User
 ) -> tuple[TestClient, FakeSession, Settings]:
-    settings = Settings(
-        database_url="postgresql://user:password@localhost/healthnest",
+    settings = build_test_settings(
         jwt_secret_key="test-signing-key-that-is-at-least-32-characters",
     )
     monkeypatch.setattr("app.core.security.get_settings", lambda: settings)
@@ -113,8 +113,7 @@ def test_password_hashing_uses_argon2id_and_rejects_mismatches() -> None:
 
 def test_token_creation_requires_a_configured_signing_secret() -> None:
     user = make_user()
-    settings = Settings(
-        database_url="postgresql://user:password@localhost/healthnest",
+    settings = build_test_settings(
         jwt_secret_key=None,
     )
 
@@ -350,8 +349,7 @@ def test_login_rate_limit_returns_retry_after(
 
 def test_jwt_expiry_uses_configured_lifetime() -> None:
     user = make_user()
-    settings = Settings(
-        database_url="postgresql://user:password@localhost/healthnest",
+    settings = build_test_settings(
         jwt_secret_key="test-signing-key-that-is-at-least-32-characters",
     )
     token, _ = create_access_token(user, settings)
@@ -362,8 +360,7 @@ def test_jwt_expiry_uses_configured_lifetime() -> None:
     )
     assert claims["exp"] - claims["iat"] == 8 * 60 * 60
 
-    custom_settings = Settings(
-        database_url="postgresql://user:password@localhost/healthnest",
+    custom_settings = build_test_settings(
         jwt_secret_key="test-signing-key-that-is-at-least-32-characters",
         jwt_access_token_expire_minutes=45,
     )

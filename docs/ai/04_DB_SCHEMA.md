@@ -166,6 +166,10 @@ Window boundaries are anchored to `shift_sessions.started_at` and advance by
 30 seconds. A window needs at least 90% of its expected PPG samples and at least
 one accelerometer and temperature observation to be `READY`; sample counts and
 calibration state are retained for incomplete windows too. See D-78 and D-79.
+When the baseline is ready, the processing service returns a feature vector for
+the classifier; classification persistence owns the successful feature values.
+Baseline-pending windows return no vector and can be retried when delayed
+capture-time readings arrive.
 
 ## Proposed database-level enforcement
 

@@ -14,7 +14,7 @@ from app.seed_demo import resolve_seed_passwords, seed_demo_data
 def test_seed_passwords_are_required() -> None:
     settings = Settings(
         _env_file=None,
-        database_url="postgresql://user:password@localhost/db",
+        database_url="postgresql://test:test@localhost/test",
     )
 
     with pytest.raises(ValueError, match="SEED_HR_PASSWORD"):

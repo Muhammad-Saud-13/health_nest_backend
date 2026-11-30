@@ -9,4 +9,4 @@ htmlcov/
 *.egg-info/
 data/
 artifacts/
-docs
+docs/

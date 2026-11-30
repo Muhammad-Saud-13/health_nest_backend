@@ -8,6 +8,15 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
+from app.ml.features import (
+    FeatureExtractionConfig,
+    FeatureExtractionError,
+    FeatureVector,
+    InsufficientSamplesError,
+    SignalQualityError,
+    calculate_temperature_baseline,
+    extract_features,
+)
 from app.models.processing import ProcessingWindow
 from app.models.sensor import SensorPacket
 from app.models.shift import ShiftSession
@@ -41,6 +50,7 @@ class SensorWindowSamples:
 class PreparedSensorWindow:
     record: ProcessingWindow
     samples: SensorWindowSamples
+    features: FeatureVector | None = None
 
 
 def candidate_window_starts(
@@ -142,6 +152,83 @@ def is_window_data_complete(
     )
 
 
+async def _update_temperature_baseline(
+    session: AsyncSession,
+    shift_session: ShiftSession,
+    *,
+    now: datetime,
+) -> bool:
+    """Update the baseline only after its fixed capture interval has elapsed."""
+    shift_start = shift_session.started_at.astimezone(UTC)
+    primary_end = shift_start + timedelta(minutes=5)
+    fallback_end = shift_start + timedelta(minutes=10)
+    current_time = now.astimezone(UTC)
+    if current_time < primary_end:
+        return False
+
+    result = await session.execute(
+        select(SensorPacket.captured_at, SensorPacket.temperature)
+        .where(
+            SensorPacket.session_id == shift_session.id,
+            SensorPacket.captured_at >= shift_start,
+            SensorPacket.captured_at < fallback_end,
+            SensorPacket.temperature.is_not(None),
+        )
+        .order_by(SensorPacket.captured_at, SensorPacket.id)
+    )
+    observations = [
+        (captured_at, temperature)
+        for captured_at, temperature in result.all()
+        if temperature is not None
+    ]
+
+    baseline_offset_seconds = 0
+    baseline_status = "DONE"
+    try:
+        baseline_temperature = calculate_temperature_baseline(
+            observations,
+            shift_start,
+        )
+    except InsufficientSamplesError:
+        if current_time < fallback_end:
+            return False
+        try:
+            baseline_temperature = calculate_temperature_baseline(
+                observations,
+                shift_start,
+                calibration_offset_seconds=300,
+            )
+        except InsufficientSamplesError:
+            return False
+        baseline_offset_seconds = 300
+        baseline_status = "FALLBACK"
+
+    baseline_start = shift_start + timedelta(
+        seconds=baseline_offset_seconds
+    )
+    baseline_window_end = baseline_start + timedelta(minutes=5)
+    baseline_window_count = sum(
+        baseline_start <= captured_at < baseline_window_end
+        for captured_at, _ in observations
+    )
+    baseline_changed = (
+        shift_session.baseline_status != baseline_status
+        or shift_session.baseline_temp != baseline_temperature
+    )
+    shift_session.baseline_temp = baseline_temperature
+    shift_session.baseline_status = baseline_status
+    shift_session.baseline_window_count = baseline_window_count
+    return baseline_changed
+
+
+def _feature_failure_code(error: FeatureExtractionError) -> str:
+    if isinstance(error, InsufficientSamplesError):
+        return "FEATURE_INSUFFICIENT_SAMPLES"
+    if isinstance(error, SignalQualityError):
+        return "FEATURE_SIGNAL_QUALITY"
+    return "FEATURE_EXTRACTION_FAILED"
+
+
 async def record_ready_windows(
     session: AsyncSession,
     shift_session: ShiftSession,
@@ -151,17 +238,48 @@ async def record_ready_windows(
     settings: Settings,
     request_id: str,
 ) -> list[PreparedSensorWindow]:
-    """Persist completed window states and return complete windows for processing."""
-    candidates = candidate_window_starts(
-        shift_session.started_at, new_packets, settings
+    """Persist complete-window outcomes and return feature handoffs for T-13."""
+    baseline_changed = await _update_temperature_baseline(
+        session,
+        shift_session,
+        now=now,
     )
-    completed_starts = [
+    now_utc = now.astimezone(UTC)
+    completed_starts = {
         start
-        for start in candidates
-        if start + timedelta(seconds=settings.window_seconds)
-        <= now.astimezone(UTC)
-    ]
+        for start in candidate_window_starts(
+            shift_session.started_at, new_packets, settings
+        )
+        if start + timedelta(seconds=settings.window_seconds) <= now_utc
+    }
+
+    # A late baseline can unblock windows assembled earlier while calibration
+    # was pending, so include those records even if this batch is unrelated.
+    if shift_session.baseline_status != "PENDING":
+        pending_result = await session.execute(
+            select(ProcessingWindow.window_start).where(
+                ProcessingWindow.session_id == shift_session.id,
+                ProcessingWindow.status == "READY",
+                ProcessingWindow.is_calibrating.is_(True),
+                ProcessingWindow.window_end <= now_utc,
+            )
+        )
+        completed_starts.update(pending_result.scalars().all())
+
+    # If delayed primary readings replace a fallback baseline, refresh already
+    # prepared windows so the classifier receives features from the new mean.
+    if baseline_changed:
+        refresh_result = await session.execute(
+            select(ProcessingWindow.window_start).where(
+                ProcessingWindow.session_id == shift_session.id,
+                ProcessingWindow.status.in_(("READY", "PROCESSED")),
+                ProcessingWindow.window_end <= now_utc,
+            )
+        )
+        completed_starts.update(refresh_result.scalars().all())
+
     if not completed_starts:
+        await session.flush()
         return []
 
     earliest_start = min(completed_starts)
@@ -189,7 +307,7 @@ async def record_ready_windows(
     persisted_packets = result.scalars().all()
     prepared_windows: list[PreparedSensorWindow] = []
 
-    for start in completed_starts:
+    for start in sorted(completed_starts):
         end = start + timedelta(seconds=settings.window_seconds)
         samples = assemble_sensor_window(
             persisted_packets,
@@ -213,7 +331,11 @@ async def record_ready_windows(
             )
         )
         record = existing_result.scalar_one_or_none()
-        if record is not None and record.status == "PROCESSED":
+        if (
+            record is not None
+            and record.status == "PROCESSED"
+            and not baseline_changed
+        ):
             continue
         if record is None:
             record = ProcessingWindow(
@@ -239,22 +361,57 @@ async def record_ready_windows(
             record.failure_code = None
 
         if is_ready:
-            logger.info(
-                "Sensor window ready request_id=%s session_id=%s "
-                "window_start=%s ppg_samples=%d accelerometer_samples=%d "
-                "temperature_samples=%d calibrating=%s",
-                request_id,
-                shift_session.id,
-                start.isoformat(),
-                samples.ppg_sample_count,
-                samples.accelerometer_sample_count,
-                samples.temperature_sample_count,
-                record.is_calibrating,
-            )
+            features = None
+            if not record.is_calibrating:
+                try:
+                    features = extract_features(
+                        samples.ppg_samples,
+                        settings.ppg_sample_rate_hz,
+                        samples.accelerometer_samples,
+                        samples.temperature_samples,
+                        shift_session.baseline_temp,
+                        FeatureExtractionConfig(
+                            window_seconds=settings.window_seconds
+                        ),
+                    )
+                except FeatureExtractionError as error:
+                    record.status = "FAILED"
+                    record.failure_code = _feature_failure_code(error)
+                    logger.warning(
+                        "Sensor window feature extraction failed "
+                        "request_id=%s session_id=%s window_start=%s "
+                        "failure_code=%s",
+                        request_id,
+                        shift_session.id,
+                        start.isoformat(),
+                        record.failure_code,
+                    )
+                else:
+                    record.status = "READY"
+
+            if record.status != "FAILED":
+                logger.info(
+                    "Sensor window ready request_id=%s session_id=%s "
+                    "window_start=%s ppg_samples=%d accelerometer_samples=%d "
+                    "temperature_samples=%d calibrating=%s features_ready=%s",
+                    request_id,
+                    shift_session.id,
+                    start.isoformat(),
+                    samples.ppg_sample_count,
+                    samples.accelerometer_sample_count,
+                    samples.temperature_sample_count,
+                    record.is_calibrating,
+                    features is not None,
+                )
             prepared_windows.append(
-                PreparedSensorWindow(record=record, samples=samples)
+                PreparedSensorWindow(
+                    record=record,
+                    samples=samples,
+                    features=features,
+                )
             )
         else:
+            record.failure_code = "WINDOW_INSUFFICIENT_DATA"
             logger.debug(
                 "Sensor window incomplete request_id=%s session_id=%s "
                 "window_start=%s ppg_samples=%d accelerometer_samples=%d "
