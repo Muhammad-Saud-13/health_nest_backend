@@ -75,7 +75,7 @@ Status values:
 | D-63 | Use Argon2id for password hashing | Argon2id hash/verify was verified in the project Python environment; bcrypt's installed Passlib integration failed compatibility testing. | ASSUMPTION |
 | D-64 | Read seed credentials from environment variables and never commit them | Prevents demo credentials from becoming source-controlled secrets. | ASSUMPTION |
 | D-65 | Use `Asia/Karachi` as the organization timezone | Matches the deployment context used for shift-date derivation. | LOCKED |
-| D-66 | Configure CORS for the approved dashboard/mobile origins in FYP-2 | Browser dashboard access requires explicit origins; the final origin list is not defined yet. | ASSUMPTION |
+| D-66 | Allow `http://localhost:50925` for local development; configure production dashboard/mobile origins separately | Browser clients require explicit origins; the production origin list is not defined yet. | ASSUMPTION |
 | D-67 | Confirm and pin the supported Python version before implementation | Runtime version affects dependency compatibility and deployment reproducibility. | ASSUMPTION |
 | D-68 | Store the model artifact under a repository-configured path supplied by application settings | Keeps deployment location configurable while preserving one startup-loaded artifact; the final path is not yet defined. | ASSUMPTION |
 | D-69 | Configure JWT signing with an environment-supplied `JWT_SECRET_KEY` of at least 32 characters and HS256 | Avoids an unsafe committed/default signing key; auth requests fail with `INTERNAL_CONFIGURATION_ERROR` if the setting is absent. | ASSUMPTION |
