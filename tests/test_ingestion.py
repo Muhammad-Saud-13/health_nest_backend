@@ -112,6 +112,14 @@ def test_sensor_routes_publish_frontend_openapi_contract() -> None:
     assert "local_heart_rate" in schemas["SensorBatchRequest"]["properties"][
         "packets"
     ]["items"]["properties"]
+    ppg_description = schemas["SensorBatchRequest"]["properties"]["packets"][
+        "items"
+    ]["properties"]["ppg_raw"]["description"]
+    assert "100 Hz" in ppg_description
+    assert "100 samples" in ppg_description
+    assert "6000" in ppg_description
+    assert "5400" in ppg_description
+    assert "two POSTs" in bootstrap["description"]
     assert session_upload["parameters"][0]["name"] == "session_id"
     assert "500" in session_upload["responses"]
 

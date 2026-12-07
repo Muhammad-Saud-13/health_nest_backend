@@ -35,7 +35,14 @@ class SensorPacketInput(BaseModel):
     )
     ppg_raw: list[StrictInt] = Field(
         min_length=1,
-        description="Non-empty raw PPG integer samples, interpreted at 100 Hz.",
+        description=(
+            "Non-empty raw PPG integer samples at 100 Hz. The first sample is "
+            "captured at timestamp and subsequent samples are 0.01 seconds "
+            "apart. A one-second packet therefore contains 100 samples. Each "
+            "60-second window expects 6000 unique in-window samples and "
+            "requires at least 5400; the short request example is illustrative "
+            "only."
+        ),
     )
     accel_x: FiniteFloat = Field(description="X acceleration already converted to g.")
     accel_y: FiniteFloat = Field(description="Y acceleration already converted to g.")
@@ -66,7 +73,19 @@ SENSOR_PACKET_OPENAPI_SCHEMA = {
     ],
     "properties": {
         "timestamp": {"type": "string", "format": "date-time"},
-        "ppg_raw": {"type": "array", "items": {"type": "integer"}, "minItems": 1},
+        "ppg_raw": {
+            "type": "array",
+            "items": {"type": "integer"},
+            "minItems": 1,
+            "description": (
+                "Raw PPG integer samples at 100 Hz. The first sample is captured "
+                "at timestamp and subsequent samples are 0.01 seconds apart. "
+                "A one-second packet therefore contains 100 samples. Each "
+                "60-second window expects 6000 unique in-window samples and "
+                "requires at least 5400; the short request example is "
+                "illustrative only."
+            ),
+        },
         "accel_x": {"type": "number"},
         "accel_y": {"type": "number"},
         "accel_z": {"type": "number"},

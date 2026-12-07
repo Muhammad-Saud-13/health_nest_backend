@@ -72,6 +72,16 @@ INGESTION_ERROR_RESPONSES = {
         "individually; if every packet is invalid, session_id is null and no "
         "batch or session is stored. No unique eligible assignment returns "
         "409 SESSION_REQUIRED. Send at most 50 packets and 1 MiB per request. "
+        "Ingestion responses report packet acceptance only. After storing the "
+        "returned session_id, poll GET /api/v1/me/classifications/latest to "
+        "read the newest completed classification; it returns null until a "
+        "complete window and shift temperature baseline are ready. Send PPG "
+        "samples at 100 Hz; a 60-second window expects 6000 and needs at least "
+        "5400 unique in-window samples. For an easy mock, send 100 PPG values "
+        "per one-second packet, with packet timestamps one second apart. Send "
+        "60 packets for a full window across two POSTs (maximum 50 packets per "
+        "POST); use a new batch_id for each POST and preserve it on retries. "
+        "The short PPG array in the request example is illustrative only. "
         "Requires a bearer token."
     ),
     response_description=(
@@ -108,7 +118,17 @@ async def bootstrap_sensor_data(
         "independently; accepted packets are persisted and invalid packets "
         "appear in rejected[]. The authenticated user is used for ownership; "
         "client-supplied user IDs are ignored. Closed sessions accept late "
-        "data for 24 hours after ended_at. Requires a bearer token."
+        "data for 24 hours after ended_at. Ingestion responses report packet "
+        "acceptance only; poll GET /api/v1/me/classifications/latest for the "
+        "newest completed result in the active session. It returns null until "
+        "a complete window and shift temperature baseline are ready. Send PPG "
+        "samples at 100 Hz; a 60-second window expects 6000 and needs at least "
+        "5400 unique in-window samples. For an easy mock, send 100 PPG values "
+        "per one-second packet, with packet timestamps one second apart. Send "
+        "60 packets for a full window across two POSTs (maximum 50 packets per "
+        "POST); use a new batch_id for each POST and preserve it on retries. "
+        "The short PPG array in the request example is illustrative only. "
+        "Requires a bearer token."
     ),
     response_description="Accepted, duplicate, and rejected packet counts.",
     responses=INGESTION_ERROR_RESPONSES,

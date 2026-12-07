@@ -39,6 +39,7 @@ API unless it is listed below as implemented.
 | `GET` | `/api/v1/me/shift-types` | Bearer | `200` list of `ShiftTypeResponse` |
 | `POST` | `/api/v1/me/sensor-data` | Bearer | `200` `BootstrapSensorBatchResponse` |
 | `POST` | `/api/v1/me/shift-sessions/{session_id}/sensor-data` | Bearer | `200` `SensorBatchResponse` |
+| `GET` | `/api/v1/me/classifications/latest` | Bearer | `200` `LatestClassificationResponse` or `null` |
 
 Protected routes use:
 
@@ -301,7 +302,17 @@ Request and packet rules:
   minutes in the future are rejected. Capture times older than the configured
   raw-packet retention window (default 48 hours before receipt) are rejected.
 - `ppg_raw` is a non-empty array of strict integers. The backend interprets
-  samples at 100 Hz, starting at `timestamp`.
+  samples at 100 Hz, starting at `timestamp`. Send samples at this rate; the
+  request has no field to declare a different rate. Each array's first value
+  corresponds to `timestamp`; successive values are 0.01 seconds apart. A
+  60-second window expects 6,000 PPG samples and must contain at least 5,400
+  (90%) to be data-complete. The short three-value array in the example
+  illustrates field shape only; it is not sufficient to produce a result.
+  For simple mocks, put 100 PPG values in each one-second packet and set packet
+  timestamps one second apart. Send 60 contiguous packets to supply 60 seconds
+  of data. Since each request allows at most 50 packets, send them as two
+  batches (50 packets, then 10), with a distinct `batch_id` per request; reuse
+  that ID and exact body only for retries.
 - `accel_x`, `accel_y`, and `accel_z` must be finite numbers already expressed
   in g.
 - `temperature` must be a finite number in degrees Celsius.
@@ -389,6 +400,71 @@ timestamps and are associated with the caller/session by the backend.
 For offline sync, upload each queued batch with its own `batch_id`. Retry a
 transport failure or 5xx with the same ID and exact payload. Do not retry
 permanent 4xx responses unchanged.
+
+### `GET /api/v1/me/classifications/latest`
+
+Poll this authenticated endpoint to read the newest completed classification
+for the caller's active shift session. The response is `200 null` when there is
+no active session or the active session has not produced a classification yet.
+It never returns an old result from a previous session.
+
+Example result:
+
+```json
+{
+  "window_start": "2026-11-13T08:15:00Z",
+  "window_end": "2026-11-13T08:16:00Z",
+  "label": "STRESSED",
+  "stress_prob": 0.91,
+  "hr_mean": 104.2,
+  "is_calibrating": false,
+  "model_version": "v1"
+}
+```
+
+Client flow:
+
+1. Log in and send `Authorization: Bearer <access_token>` on both ingestion
+   and classification-read requests.
+2. Upload sensor data using the bootstrap route until it returns a non-null
+   `session_id`; use the session-scoped route for subsequent batches.
+3. Keep sending capture-timestamped batches with unique `batch_id` values.
+   The batch response only reports packet acceptance, duplicates, and rejects;
+   it does not contain a classification.
+4. Poll `GET /api/v1/me/classifications/latest`. A `null` body means “not ready
+   yet,” not an error. When a result is available, `label` is `CALM` or
+   `STRESSED`; `stress_prob` is the model's `STRESSED` probability from 0.0 to
+   1.0, and `hr_mean` is beats per minute. `model_version` identifies the
+   configured classifier. Apply any display threshold in the app; the API
+   returns the probability and does not apply the app's display rule.
+5. Continue polling at the app's configured read cadence. Repeated reads may
+   return the same window until a newer classification has been stored.
+
+Classification readiness and sensor requirements:
+
+- The backend assembles session-anchored 60-second windows, advancing every
+  30 seconds. A completed classification requires at least 90% of expected
+  PPG samples at the configured 100 Hz rate, plus accelerometer and
+  temperature observations.
+- Send each packet's PPG samples at 100 Hz; the first sample corresponds to
+  the packet `timestamp`. Incorrect device-rate assumptions will misplace
+  samples in windows and distort heart-rate features. The client cannot
+  override the backend sample rate in the request.
+- Temperature calibration uses the first five minutes of the shift. If that
+  interval contains no valid readings, the backend waits until the next
+  five-minute interval ends and tries those readings as a fallback. No result
+  is available while calibration remains pending; delayed eligible readings
+  can complete it.
+- The backend classifies complete windows inline during ingestion when
+  possible. A batch that does not complete a window, or arrives before its
+  window end, will not immediately produce a result. Windows advance every
+  30 seconds, so consecutive results use overlapping sensor samples.
+- Results are wellness classifications, not medical diagnoses. SpO2 is not
+  part of this classification and is evaluated separately.
+
+The endpoint is read-only and scoped to the JWT caller's active session. It
+does not accept `user_id` or `session_id` query parameters. Classification
+history is not included in this FYP-1 client flow.
 
 ## Error response contract
 
@@ -485,23 +561,25 @@ two values in `rejected[]` from the current implementation.
 | `SensorPacketRejection` | zero-based `index`, rejection `code`, safe `message` |
 | `SensorBatchResponse` | `batch_id`, `accepted`, `duplicates`, `rejected` |
 | `BootstrapSensorBatchResponse` | `session_id` (integer or null), plus `SensorBatchResponse` fields |
+| `LatestClassificationResponse` | `window_start`, `window_end`, `label`, `stress_prob`, `hr_mean`, `is_calibrating`, nullable `model_version`; or `null` |
 | `StatusResponse` | `status` |
 
 ## Not yet implemented
 
-The current router does not implement classification/history reads, SpO2
-history, alerts, self-report/check-in writes, or HR/dashboard operations.
-Those are project requirements or source-note proposals, not callable
-endpoints in this backend version. The app must not call or assume request
-fields, response shapes, status codes, or error codes for those capabilities
-until their routes and schemas are implemented and added to this file.
+The current router implements the latest active-session classification read,
+but does not implement classification history, SpO2 history, alerts,
+self-report/check-in writes, or HR/dashboard operations. Those are project
+requirements or source-note proposals, not callable endpoints in this backend
+version. The app must not call or assume request fields, response shapes,
+status codes, or error codes for those capabilities until their routes and
+schemas are implemented and added to this file.
 
-In particular, the previously proposed paths such as
-`/api/v1/me/classifications/latest`, `/api/v1/me/classifications`,
+In particular, `/api/v1/me/classifications` (history),
 `/api/v1/me/shift-sessions/{session_id}/spo2`, `/api/v1/me/alerts`, and
 `/api/v1/me/checkins` are not currently registered. The mobile app can
-integrate the implemented login, shift-session, shift-type, and ingestion
-flows, but cannot yet retrieve classification state or those other records.
+integrate the implemented login, shift-session, shift-type, sensor-ingestion,
+and latest-classification flows, but cannot yet retrieve classification history
+or those other records.
 
 ## App integration flow
 
@@ -525,23 +603,28 @@ flows, but cannot yet retrieve classification state or those other records.
 7. Treat `401` as an authentication state change, `409` using the
    code-specific flow above, and per-packet rejection codes as item-level
    outcomes. Use bounded retries only for network/temporary server failures.
-8. Classification polling and alert/history UI cannot be wired to this
-   backend version yet because those read endpoints are not implemented.
+8. Poll `GET /api/v1/me/classifications/latest` after ingestion. Treat `null`
+   as not-ready and keep sending data; show the returned label, probability,
+   heart rate, and model version when present. History and alert reads are not
+   implemented in this backend version.
 
 ## App-owner confirmation and implementation handoff
 
 **Contract review: CONFIRMED by the app owner on 2026-11-28.** This completes
 the T-07 contract sign-off. It does not mean the Flutter implementation has
 been integrated or smoke-tested; that remains a separate app-side task.
+The latest-classification endpoint and polling instructions were added on
+2026-12-07 and were not part of that earlier app-owner confirmation.
 
 > **Implementation request:** Adapt the Flutter app to the implemented routes
 > and exact request/response/error shapes in this contract. Implement or update
 > login and bearer-token handling, active/manual shift start (including the
 > `SHIFT_TYPE_SELECTION_REQUIRED` → shift-type list → retry flow), bootstrap
 > and session-scoped sensor upload, idempotent offline batch retries, and
-> online session end. Do not invent or call classification, SpO2-history,
-> alert, check-in, or dashboard endpoints; they are not implemented in the
-> backend yet. Do not silently change backend paths, fields, enums, statuses,
+> online session end, and latest-classification polling after sensor uploads.
+> Do not invent or call classification-history, SpO2-history, alert, check-in,
+> or dashboard endpoints; they are not implemented in the backend yet. Do not
+> silently change backend paths, fields, enums, statuses,
 > or error codes in the app.
 >
 > When integration work is available, report the app repo/branch, tests and

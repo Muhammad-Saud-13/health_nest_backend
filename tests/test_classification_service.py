@@ -20,6 +20,7 @@ from app.models.shift import ShiftSession, ShiftType
 from app.models.user import User
 from app.schemas.ingestion import SensorBatchRequest
 from app.services.classification import classify_prepared_windows
+from app.services.classification_reads import get_latest_classification
 from app.services.ingestion import ingest_session_batch
 from app.services.window_processing import (
     PreparedSensorWindow,
@@ -168,6 +169,55 @@ async def test_classify_prepared_windows_persists_both_states_and_prevents_dupli
     )
     assert duplicate_pass == []
     assert total_rows == 2
+
+
+@pytest.mark.asyncio
+async def test_latest_classification_is_newest_result_in_active_session_only(
+    db_session: AsyncSession,
+) -> None:
+    shift_session = await _create_session(db_session)
+    user = await db_session.get(User, shift_session.user_id)
+    assert user is not None
+    first_window = SESSION_START + timedelta(minutes=5)
+    newest_window = first_window + timedelta(seconds=30)
+    db_session.add_all(
+        [
+            Classification(
+                session_id=shift_session.id,
+                user_id=user.id,
+                window_start=window_start,
+                window_end=window_start + timedelta(seconds=60),
+                hr_mean=72.0,
+                rmssd=0.08,
+                sma=1.1,
+                temp_mean=34.0,
+                temp_delta=0.0,
+                label="CALM",
+                stress_prob=0.1,
+                is_calibrating=False,
+                model_version="v1",
+            )
+            for window_start in (first_window, newest_window)
+        ]
+    )
+    await db_session.flush()
+
+    latest = await get_latest_classification(
+        db_session, user, now=SESSION_START + timedelta(minutes=11)
+    )
+
+    assert latest is not None
+    assert latest.window_start == newest_window
+    assert latest.hr_mean == pytest.approx(72.0)
+
+    shift_session.status = "CLOSED"
+    shift_session.ended_at = SESSION_START + timedelta(minutes=11)
+    assert (
+        await get_latest_classification(
+            db_session, user, now=SESSION_START + timedelta(minutes=11)
+        )
+        is None
+    )
 
 
 @pytest.mark.asyncio

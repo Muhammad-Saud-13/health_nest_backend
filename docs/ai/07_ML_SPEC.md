@@ -60,6 +60,16 @@ training 64 Hz BVP rate and live 100 Hz PPG rate therefore require the same
 peak-detection and feature definitions to be implemented at each actual input
 rate; the live rate must not be silently treated as 64 Hz.
 
+The deployed v1 artifact is **not fully aligned** with the current live
+extractor. Both pipelines express the feature vector in compatible units and
+the live extractor uses its configured rate when converting samples to
+seconds, but the committed training script uses different signal-quality
+gates and temperature-baseline data. The 100 Hz live rate is also a backend
+contract assumption; verify the wearable's actual output rate before relying
+on live predictions. See D-83/D-84 in `06_DECISIONS.md` for the deployed
+artifact and recorded gaps. The v1 LOSO scores are not evidence of equivalent
+live-band performance.
+
 **Sources:** `HealthNest_ML_Guide_v2.docx`, sections 4–5 and 9;
 `APP_CONTRACT_NOTES.md`, section 5.
 
@@ -149,11 +159,13 @@ calibration state according to the error contract.
 - `baseline_window_count` reports the number of valid temperature observations
   used in the selected average.
 
-Training `TEMP_baseline` is the mean skin temperature from the first five
-minutes of each subject's recording, regardless of label. Training
-`TEMP_delta` and live `TEMP_delta` therefore use the same baseline concept:
-the first approximately five minutes of the subject/worker recording or
-shift. This is a recorded decision and must be applied consistently.
+The intended training baseline is the mean skin temperature from the first
+five minutes of each subject's recording, regardless of label. However, the
+script used to create the deployed v1 artifact currently computes the mean of
+all temperature samples whose WESAD label is calm (label 1). That differs from
+the live shift baseline above, so v1 training and live `TEMP_delta` are not
+baseline-aligned. Do not describe this artifact as fully aligned until it is
+retrained or validated with a consistent baseline.
 
 **Sources:** `HealthNest_ML_Guide_v2.docx`, sections 6.4 and 9.2;
 `APP_CONTRACT_NOTES.md`, sections 4–6.
@@ -225,6 +237,11 @@ The source guide names `healthnest_model.pkl`; this specification proposes
 `joblib` plus metadata for safe versioning. The filename change is an
 **ASSUMPTION** and must be confirmed.
 
+The currently deployed v1 artifact is the calibrated SVM pipeline recorded
+in D-83, not the Random Forest described in the original training target.
+Its training scores and feature metadata are documented in
+`app/ml/artifacts/model_v1_meta.json`.
+
 **Sources:** `HealthNest_ML_Guide_v2.docx`, section 8 and quick reference;
 `Requirements_v2.docx`, NFR-3.1 and NFR-3.2.
 
@@ -239,7 +256,7 @@ For each authenticated worker/session:
    intervals.
 4. Compute the five features in the exact deployed order.
 5. Use the shift baseline for `TEMP_delta`; set `is_calibrating` while pending.
-6. Run the Random Forest artifact or the FYP-1 classifier stub.
+6. Run the configured artifact or the FYP-1 classifier stub.
 7. Map `0` to `CALM` and `1` to `STRESSED`; retain probability in 0.0–1.0.
 8. Persist the feature values, label, probability, timestamps,
    `is_calibrating`, and `model_version`.
