@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
+from app.ml.classifier import Classifier, get_cached_classifier
 from app.models.sensor import IngestionBatch, SensorPacket
 from app.models.shift import ShiftSession
 from app.models.user import User
@@ -20,6 +21,7 @@ from app.schemas.ingestion import (
     SensorPacketRejection,
     ValidatedSensorPacket,
 )
+from app.services.classification import classify_prepared_windows
 from app.services.shift_sessions import (
     ensure_session_accepts_write,
     get_or_start_auto_shift_session,
@@ -319,6 +321,35 @@ async def _persist_batch(
     )
 
 
+async def _process_persisted_windows(
+    session: AsyncSession,
+    shift_session: ShiftSession,
+    valid_packets: list[ValidatedSensorPacket],
+    *,
+    now: datetime,
+    settings: Settings,
+    classifier: Classifier | None,
+    request_id: str,
+) -> None:
+    prepared_windows = await record_ready_windows(
+        session,
+        shift_session,
+        valid_packets,
+        now=now,
+        settings=settings,
+        request_id=request_id,
+    )
+    if any(window.features is not None for window in prepared_windows):
+        active_classifier = classifier or get_cached_classifier(settings)
+        await classify_prepared_windows(
+            session,
+            shift_session,
+            prepared_windows,
+            classifier=active_classifier,
+            request_id=request_id,
+        )
+
+
 async def ingest_session_batch(
     session: AsyncSession,
     user: User,
@@ -327,6 +358,7 @@ async def ingest_session_batch(
     *,
     now: datetime | None = None,
     settings: Settings | None = None,
+    classifier: Classifier | None = None,
     request_id: str = "unknown",
 ) -> SensorBatchResponse:
     configuration = settings or get_settings()
@@ -357,12 +389,13 @@ async def ingest_session_batch(
         received_at=received_at,
         settings=configuration,
     )
-    await record_ready_windows(
+    await _process_persisted_windows(
         session,
         accepted_session,
         valid_packets,
         now=received_at,
         settings=configuration,
+        classifier=classifier,
         request_id=request_id,
     )
     return response
@@ -375,6 +408,7 @@ async def ingest_bootstrap_batch(
     *,
     now: datetime | None = None,
     settings: Settings | None = None,
+    classifier: Classifier | None = None,
     request_id: str = "unknown",
 ) -> BootstrapSensorBatchResponse:
     configuration = settings or get_settings()
@@ -428,12 +462,13 @@ async def ingest_bootstrap_batch(
         received_at=received_at,
         settings=configuration,
     )
-    await record_ready_windows(
+    await _process_persisted_windows(
         session,
         accepted_session,
         valid_packets,
         now=received_at,
         settings=configuration,
+        classifier=classifier,
         request_id=request_id,
     )
     return BootstrapSensorBatchResponse(

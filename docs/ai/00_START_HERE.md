@@ -62,7 +62,7 @@ name is currently `orignal`; do not silently create or use a corrected
   - Put business logic and orchestration in `app/services/` (domain-grouped, e.g. `auth.py`, `shift.py`, `ingestion.py`).
   - Put Pydantic request/response schemas in `app/schemas/` (domain-grouped, e.g. `common.py`, `auth.py`, `shift.py`). Never expose raw SQLAlchemy models directly to the API layer.
   - Keep SQLAlchemy models modular in `app/models/` organized by domain (`organization.py`, `user.py`, `shift.py`, `sensor.py`, `classification.py`, `alert.py`, `checkin.py`). Never lump all models into a single file. Every model must inherit from `Base` in `app/models/base.py` and be exported in `app/models/__init__.py`.
-  - Put signal processing and ML inference in `app/ml/`, keeping feature extraction pure and database-independent.
+  - Put signal processing and ML inference in `app/ml/`, keeping feature extraction pure and database-independent. Store packaged model artifacts and metadata in `app/ml/artifacts/` (`healthnest_model_v1.joblib`, `model_v1_meta.json`), and offline WESAD preparation/training scripts in `app/ml/training/`.
 - Preserve the backend terminology convention: write **heart rate** in full;
   use `HR` only for the human-resources role.
 - Backend scope is FastAPI with PostgreSQL/Supabase. Mobile UI, BLE transport,
@@ -93,7 +93,7 @@ divergence alerts, real BLE-band integration, and the proposed four-state model.
   - `app/models/`: SQLAlchemy models split by domain (`organization.py`, `user.py`, `shift.py`, `sensor.py`, `classification.py`, `alert.py`, `checkin.py`, `base.py`)
   - `app/schemas/`: Pydantic request/response models (`common.py`, domain schemas)
   - `app/services/`: business logic and orchestration
-  - `app/ml/`: feature extraction, model loading, and inference
+  - `app/ml/`: feature extraction, model loading, inference, packaged artifacts (`artifacts/`), and offline training scripts (`training/`)
 - Database migrations: [alembic/](../../alembic/)
 - Automated tests: [tests/](../../tests/)
 - Environment files: `.env`, `.env.example`; never commit secrets or credentials.

@@ -51,6 +51,7 @@ class PreparedSensorWindow:
     record: ProcessingWindow
     samples: SensorWindowSamples
     features: FeatureVector | None = None
+    baseline_refreshed: bool = False
 
 
 def candidate_window_starts(
@@ -331,11 +332,8 @@ async def record_ready_windows(
             )
         )
         record = existing_result.scalar_one_or_none()
-        if (
-            record is not None
-            and record.status == "PROCESSED"
-            and not baseline_changed
-        ):
+        was_processed = record is not None and record.status == "PROCESSED"
+        if was_processed and not baseline_changed:
             continue
         if record is None:
             record = ProcessingWindow(
@@ -408,6 +406,7 @@ async def record_ready_windows(
                     record=record,
                     samples=samples,
                     features=features,
+                    baseline_refreshed=was_processed and baseline_changed,
                 )
             )
         else:

@@ -4,10 +4,12 @@ from fastapi import APIRouter, Depends, Path, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import (
+    get_classifier,
     get_current_user,
     get_db_session,
     get_owned_shift_session,
 )
+from app.ml.classifier import Classifier
 from app.models.user import User
 from app.schemas.common import ErrorResponse
 from app.schemas.ingestion import (
@@ -82,10 +84,15 @@ async def bootstrap_sensor_data(
     payload: SensorBatchRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     session: Annotated[AsyncSession, Depends(get_db_session)],
+    classifier: Annotated[Classifier, Depends(get_classifier)],
 ) -> BootstrapSensorBatchResponse:
     request_id = getattr(request.state, "request_id", "unknown")
     result = await ingest_bootstrap_batch(
-        session, current_user, payload, request_id=request_id
+        session,
+        current_user,
+        payload,
+        classifier=classifier,
+        request_id=request_id,
     )
     await session.commit()
     return result
@@ -111,6 +118,7 @@ async def upload_sensor_data(
     payload: SensorBatchRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     session: Annotated[AsyncSession, Depends(get_db_session)],
+    classifier: Annotated[Classifier, Depends(get_classifier)],
     session_id: Annotated[
         int,
         Path(
@@ -128,6 +136,7 @@ async def upload_sensor_data(
         current_user,
         shift_session,
         payload,
+        classifier=classifier,
         request_id=getattr(request.state, "request_id", "unknown"),
     )
     await session.commit()

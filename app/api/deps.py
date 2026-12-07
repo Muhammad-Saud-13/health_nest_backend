@@ -3,15 +3,17 @@
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose.exceptions import ExpiredSignatureError, JWTError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.db import get_db_session
 from app.core.errors import AppError
 from app.core.security import decode_access_token
+from app.ml.classifier import Classifier, get_cached_classifier
 from app.models.shift import ShiftSession
 from app.models.user import User
 
@@ -112,9 +114,19 @@ async def get_owned_shift_session(
     return shift_session
 
 
+def get_classifier(request: Request) -> Classifier:
+    """Return the startup-loaded classifier, or lazily load if lifespan skipped."""
+    classifier = getattr(request.app.state, "classifier", None)
+    if classifier is None:
+        classifier = get_cached_classifier(get_settings())
+        request.app.state.classifier = classifier
+    return classifier
+
+
 __all__ = [
     "AsyncIterator",
     "AsyncSession",
+    "get_classifier",
     "get_current_user",
     "get_db_session",
     "get_owned_shift_session",

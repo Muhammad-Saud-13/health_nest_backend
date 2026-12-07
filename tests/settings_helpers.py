@@ -1,11 +1,16 @@
 from typing import Any
 
-from app.core.config import Settings
+from pydantic import ValidationError
+
+from app.core.config import Settings, get_settings
 
 
 def build_test_settings(**overrides: Any) -> Settings:
-    """Prefer the configured PostgreSQL test URL for test-created settings."""
-    settings = Settings(database_url="postgresql://test:test@localhost/test")
+    """Prefer TEST_DATABASE_URL from .env, falling back to DATABASE_URL."""
+    try:
+        settings = get_settings()
+    except ValidationError:
+        settings = Settings(database_url="postgresql://test:test@localhost/test")
     database_url = (
         settings.sqlalchemy_test_database_url
         or settings.sqlalchemy_database_url

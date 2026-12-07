@@ -1,7 +1,10 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field, PostgresDsn, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.ml.artifacts import DEFAULT_METADATA_PATH, DEFAULT_MODEL_PATH
 
 
 class Settings(BaseSettings):
@@ -24,6 +27,12 @@ class Settings(BaseSettings):
     max_sensor_packets_per_batch: int = Field(default=50, gt=0)
     sensor_packet_retention_hours: int = Field(default=48, gt=0)
     max_request_body_bytes: int = Field(default=1_048_576, gt=0)
+    ml_classifier_mode: Literal["stub", "artifact"] = "artifact"
+    ml_model_path: str = str(DEFAULT_MODEL_PATH)
+    ml_model_meta_path: str = str(DEFAULT_METADATA_PATH)
+    ml_stub_model_version: str = "stub-v1"
+    ml_stub_rmssd_threshold: float = Field(default=0.03, gt=0)
+    ml_stub_sma_threshold: float = Field(default=2.0, gt=0)
 
     model_config = SettingsConfigDict(
         env_file=".env",
