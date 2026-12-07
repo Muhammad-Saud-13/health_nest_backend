@@ -1,0 +1,38 @@
+{
+  "model_version": "v1",
+  "feature_columns": [
+    "HR_mean_bpm",
+    "RMSSD_seconds",
+    "SMA_g",
+    "TEMP_mean",
+    "TEMP_delta"
+  ],
+  "label_mapping": {
+    "0": "CALM",
+    "1": "STRESSED"
+  },
+  "training_data": "wesad_advanced_features.csv",
+  "n_training_windows": 834,
+  "n_subjects": 15,
+  "window_size_seconds": 60,
+  "window_step_seconds": 30,
+  "sklearn_version": "1.9.1",
+  "python_version": "3.11.4",
+  "probability": true,
+  "macro_f1": 0.896954426661787,
+  "confusion_matrix": [
+    [
+      496,
+      51
+    ],
+    [
+      28,
+      259
+    ]
+  ],
+  "brier_score": 0.07393603445689285,
+  "loso_results": {
+    "mean_subject_accuracy": 0.9050977050724858,
+    "std_subject_accuracy": 0.125100521491471
+  }
+}
