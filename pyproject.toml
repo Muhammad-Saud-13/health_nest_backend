@@ -46,3 +46,6 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]
+
+[tool.setuptools.package-data]
+"app.ml.artifacts" = ["*.joblib", "*.json"]

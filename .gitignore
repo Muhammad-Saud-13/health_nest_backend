@@ -8,5 +8,5 @@ htmlcov/
 .env
 *.egg-info/
 data/
-artifacts/
+/artifacts/
 docs/
